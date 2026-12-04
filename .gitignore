@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+启动星光圣诞树.bat
+打开星光圣诞树.url
