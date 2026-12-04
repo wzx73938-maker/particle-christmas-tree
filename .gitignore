@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.netlify
 .DS_Store
 *.log
 启动星光圣诞树.bat
