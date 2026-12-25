@@ -50,7 +50,7 @@
 ### 安装与运行
 
 ```bash
-git clone https://github.com/wzx20060910/particle-christmas-tree.git
+git clone https://github.com/WZX73938-maker/particle-christmas-tree.git
 cd particle-christmas-tree
 npm install
 npm run dev
@@ -114,5 +114,5 @@ particle-christmas-tree/
 
 ## 作者与许可
 
-- 作者：**wzx20060910**（<wzx73938@gmail.com>）
+- 作者：**WZX73938-maker**（<wzx73938@gmail.com>）
 - 许可证：[MIT License](LICENSE)
