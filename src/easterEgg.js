@@ -188,6 +188,12 @@ export class EasterEggManager {
       }
     }
 
+    if (rawPixels.length === 0) {
+      // Fallback if user entered invisible/unsupported characters
+      this.textLines = ['Merry Christmas', '2026'];
+      return this.#buildTextParticles();
+    }
+
     const maxParticles = CONFIG.NEBULA_EASTER_EGG.text.maxParticles;
     const stride = Math.max(1, Math.ceil(rawPixels.length / maxParticles));
     const sampled = [];

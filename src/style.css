@@ -623,22 +623,43 @@ button.glass-pill:active {
 }
 
 @media (max-width: 640px) {
-  .top-right {
-    top: 14px;
-    right: 14px;
+  .top-right-group {
+    top: 12px;
+    right: 12px;
+    gap: 6px;
+  }
+
+  .top-right-group .glass-pill {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .diy-drawer {
+    top: 56px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100vh - 138px);
   }
 
   .bottom-left {
-    bottom: 14px;
-    left: 14px;
-    max-width: calc(100vw - 118px);
+    bottom: 12px;
+    left: 12px;
+    max-width: calc(100vw - 114px);
     flex-wrap: wrap;
-    border-radius: 18px;
+    border-radius: 16px;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  #status-text {
+    max-width: 165px;
+    font-size: 12px;
   }
 
   .bottom-right {
-    bottom: 14px;
-    right: 14px;
+    bottom: 12px;
+    right: 12px;
   }
 
   .camera-frame {
@@ -649,6 +670,7 @@ button.glass-pill:active {
 
 @media (prefers-reduced-motion: reduce) {
   .glass-pill,
+  .diy-drawer,
   .palette-swatch,
   .status-dot,
   .inline-action,

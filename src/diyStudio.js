@@ -74,7 +74,7 @@ export class DiyStudio {
       this.state.tintMix = 0.78;
       this.#syncDom();
       this.#emitVisuals();
-      this.callbacks.onAccentChange?.(hex);
+      this.callbacks.onAccentChange?.(hex, '自定义色');
     });
 
     const commitText = () => {
@@ -190,8 +190,10 @@ export class DiyStudio {
       this.callbacks.onBasePalette?.(preset.basePalette);
     }
     this.#emitVisuals();
-    if (this.state.theme === 'custom' || (preset && preset.tintMix > 0)) {
-      this.callbacks.onAccentChange?.(this.state.tintHex);
+    if (this.state.theme === 'custom') {
+      this.callbacks.onAccentChange?.(this.state.tintHex, '自定义色');
+    } else if (preset && preset.tintMix > 0) {
+      this.callbacks.onAccentChange?.(this.state.tintHex, preset.label);
     }
     const lines = [this.state.line1, this.state.line2].filter(Boolean);
     if (lines.length > 0) {
@@ -208,7 +210,7 @@ export class DiyStudio {
     this.callbacks.onBasePalette?.(preset.basePalette);
     this.#syncDom();
     this.#emitVisuals();
-    this.callbacks.onAccentChange?.(preset.swatch);
+    this.callbacks.onAccentChange?.(preset.swatch, preset.tintMix > 0 ? preset.label : null);
     this.callbacks.onNotify?.(`已切换主题 · ${preset.label}`);
   }
 

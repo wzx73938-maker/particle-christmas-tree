@@ -151,10 +151,18 @@ export class StarlightSoundscape {
   }
 
   #scheduleLoop() {
-    if (!this.isPlaying || !this.ctx) return;
+    if (!this.isPlaying || !this.ctx || this.ctx.state !== 'running') return;
+    if (typeof document !== 'undefined' && document.hidden) return;
     const beatSec = 60 / CONFIG.AUDIO.tempoBpm;
 
-    while (this.nextNoteTime < this.ctx.currentTime + 0.25) {
+    // Prevent note bursts after returning from a backgrounded browser tab
+    if (this.nextNoteTime < this.ctx.currentTime - 0.15) {
+      this.nextNoteTime = this.ctx.currentTime + 0.06;
+    }
+
+    let scheduledThisTick = 0;
+    while (this.nextNoteTime < this.ctx.currentTime + 0.25 && scheduledThisTick < 4) {
+      scheduledThisTick += 1;
       const [freq, beats, vel] = MELODY_SEQUENCE[this.stepIndex];
       this.#playCelestaNote(freq, this.nextNoteTime, beats * beatSec, vel);
 

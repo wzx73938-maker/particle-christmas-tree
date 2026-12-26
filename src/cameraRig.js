@@ -16,8 +16,15 @@ export class CameraRig {
     this.targetPolar = CONFIG.camera.defaultPolar;
     this.currentPolar = CONFIG.camera.defaultPolar;
 
-    this.targetDistance = CONFIG.camera.defaultDistance;
-    this.currentDistance = CONFIG.camera.defaultDistance;
+    const aspect = camera?.aspect || 1.6;
+    const portraitBoost = aspect < 0.85 ? 0.85 / Math.max(aspect, 0.46) : 1.0;
+    const initDist = clamp(
+      CONFIG.camera.defaultDistance * portraitBoost,
+      CONFIG.camera.minDistance,
+      CONFIG.camera.maxDistance - 1.0
+    );
+    this.targetDistance = initDist;
+    this.currentDistance = initDist;
 
     // Pointer / inertia state
     this.isDragging = false;

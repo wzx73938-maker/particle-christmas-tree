@@ -270,12 +270,15 @@ if (renderer) {
 
   handTracker = new HandTracker(ui.videoEl, ui.overlayCanvas);
 
+  const wishShowerTimers = [];
+
   diyStudio = new DiyStudio({
     onBasePalette: (palKey) => setPalette(palKey, true),
-    onAccentChange: (hex) => {
+    onAccentChange: (hex, label = null) => {
       document.documentElement.style.setProperty('--accent', hex);
       document.documentElement.style.setProperty('--accent-soft', `${hex}38`);
       handTracker.setAccentColor(hex);
+      if (label) ui.setPaletteLabel(label);
     },
     onVisualChange: ({ bloomStrength, spinSpeed, sizeScale, customTintHex, tintMix, showSnow }) => {
       diyBloomBase = bloomStrength;
@@ -295,6 +298,9 @@ if (renderer) {
       }
     },
     onWishShower: () => {
+      while (wishShowerTimers.length > 0) {
+        clearTimeout(wishShowerTimers.pop());
+      }
       const spots = [
         new THREE.Vector3(-3.4, 0.4, 0.5),
         new THREE.Vector3(3.3, 1.2, 0.2),
@@ -303,10 +309,11 @@ if (renderer) {
         new THREE.Vector3(0.0, 4.2, -0.9),
       ];
       spots.forEach((pt, idx) => {
-        setTimeout(() => {
+        const tid = setTimeout(() => {
           wishSystem.launchWish(pt);
           soundscape.playWishBloom();
         }, idx * 240);
+        wishShowerTimers.push(tid);
       });
       ui.flashNoticeStatus('星愿天灯烟花庆典已放飞 ✨', 2600);
     },
@@ -549,6 +556,19 @@ if (renderer) {
       };
     },
   };
+
+  window.addEventListener('pagehide', () => {
+    while (wishShowerTimers.length > 0) {
+      clearTimeout(wishShowerTimers.pop());
+    }
+    soundscape.dispose();
+    handTracker.stopStream();
+    treeParticles.dispose();
+    easterEgg.dispose();
+    magicWand.dispose();
+    gravityOrb.dispose();
+    wishSystem.dispose();
+  });
 
   // Paint Frame 1 immediately before starting async camera/MediaPipe setup
   animate();

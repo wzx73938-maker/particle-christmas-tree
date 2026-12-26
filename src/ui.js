@@ -134,6 +134,12 @@ export class UIController {
     }
   }
 
+  setPaletteLabel(label) {
+    if (this.paletteLabel && label) {
+      this.paletteLabel.textContent = label;
+    }
+  }
+
   setMorphTarget(morphTarget) {
     if (this.morphBtn) {
       this.morphBtn.textContent = morphTarget > 0.5 ? '星树' : '星云';
