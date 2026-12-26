@@ -438,6 +438,8 @@ export class HandTracker {
       rawGesture = 'OPEN_PALM';
     } else if (indexExt && indexRatio > 1.45 && !middleExt && !ringExt && !pinkyExt && pinchRatio > 0.50) {
       rawGesture = 'POINTING';
+    } else if (indexExt && middleExt && !ringExt && !pinkyExt && pinchRatio > 0.52) {
+      rawGesture = 'PEACE';
     } else {
       const okPinch = pinchRatio < 0.44 && extendedCount >= 2;
       const caliperPinch = pinchRatio < 0.40 && extendedCount >= 1;

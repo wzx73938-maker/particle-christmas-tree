@@ -93,7 +93,7 @@ function computeTreeContourRadius(h, theta) {
 }
 
 export class TreeParticleSystem {
-  constructor(pixelRatio = 1, pointerUniforms = null, orbUniforms = null) {
+  constructor(pixelRatio = 1, pointerUniforms = null, orbUniforms = null, waveUniforms = null) {
     this.group = new THREE.Group();
     this.materials = [];
     this.geometries = [];
@@ -119,6 +119,11 @@ export class TreeParticleSystem {
       uOrbBurst: { value: 0 },
       uOrbBurstStrength: { value: CONFIG.GRAVITY_ORB.burstImpulse },
       uOrbCoreGlow: { value: 0 },
+    };
+
+    this.waveUniforms = waveUniforms || {
+      uWaveHeight: { value: -1.5 },
+      uAudioPulse: { value: 0 },
     };
 
     this.sharedUniforms = {
@@ -176,6 +181,7 @@ export class TreeParticleSystem {
         uNebulaSpin: this.sharedUniforms.uNebulaSpin,
         ...this.pointerUniforms,
         ...this.orbUniforms,
+        ...this.waveUniforms,
         ...extraUniforms,
       },
       transparent: true,

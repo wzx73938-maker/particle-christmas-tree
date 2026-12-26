@@ -152,6 +152,27 @@ export const CONFIG = {
     coreHaloParticles: 420,   // Volumetric singularity core & accretion ring particles
   },
 
+  WISH_SYSTEM: {
+    maxLanterns: 8,            // Pre-allocated floating 3D particle wish lanterns
+    particlesPerLantern: 110,  // Silhouetted glowing lantern shell + warm flame core
+    lanternLifetime: 15.0,     // Gentle rise duration (s) into the aurora sky
+    lanternRiseSpeed: 0.56,    // Base upward float speed
+    fireworkPoolSize: 1200,    // Pre-allocated willow stardust firework particles
+    fireworkBurstCount: 220,   // Particles per firework bloom (inner core + outer willow)
+    fireworkLifetime: 2.3,     // Graceful droop & fade duration (s)
+    fireworkGravity: 1.35,     // Soft golden-rain gravity pull
+    autoWaveInterval: 9.0,     // Automatic harmonic starlight wave sweep period (s)
+    waveSpeed: 0.52,           // Upward wave speed along tree height
+    gestureCooldownMs: 1800,   // Cooldown for peace-sign gesture wish trigger
+  },
+
+  AUDIO: {
+    masterGain: 0.24,          // Gentle cinematic music-box volume
+    tempoBpm: 94,              // Dreamy waltz-like Christmas music-box tempo
+    pulseDecay: 3.8,           // Smooth exponential decay for audio-reactive shimmer
+    chimeCooldownMs: 140,      // Prevent chime spam during fast interactions
+  },
+
   palettes: {
     champagne: {
       label: '经典香槟金',

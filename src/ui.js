@@ -5,6 +5,7 @@ const GESTURE_LABELS = {
   OPEN_PALM: '手势追踪 · 张开星云绽放',
   PINCH: '手势追踪 · 双指捏合缩放',
   POINTING: '指尖魔杖 · 轻挥拨动星尘',
+  PEACE: '剪刀手许愿 · 放飞星愿天灯 ✨',
   GRAVITY_ORB: '引力奇点 · 双手汇聚星河',
   TRACKING: '手势追踪 · 掌心环绕视角',
   NONE: '手势待命 · 伸出手掌即可交互',
@@ -18,12 +19,22 @@ const MODE_LABELS = {
 };
 
 export class UIController {
-  constructor({ onTogglePalette, onToggleMorph, onRequestCamera, onCycleEasterMode, onUploadPhotos }) {
+  constructor({
+    onTogglePalette,
+    onToggleMorph,
+    onRequestCamera,
+    onCycleEasterMode,
+    onUploadPhotos,
+    onLaunchWish,
+    onToggleAudio,
+  }) {
     this.onTogglePalette = onTogglePalette;
     this.onToggleMorph = onToggleMorph;
     this.onRequestCamera = onRequestCamera;
     this.onCycleEasterMode = onCycleEasterMode;
     this.onUploadPhotos = onUploadPhotos;
+    this.onLaunchWish = onLaunchWish;
+    this.onToggleAudio = onToggleAudio;
 
     this.paletteBtn = document.getElementById('palette-btn');
     this.paletteLabel = document.getElementById('palette-label');
@@ -34,6 +45,8 @@ export class UIController {
     this.easterModeLabel = document.getElementById('easter-mode-label');
     this.photoUploadBtn = document.getElementById('photo-upload-btn');
     this.photoUploadInput = document.getElementById('photo-upload-input');
+    this.wishBtn = document.getElementById('wish-btn');
+    this.audioBtn = document.getElementById('audio-btn');
     this.cameraDock = document.getElementById('camera-dock');
     this.cameraFrame = document.getElementById('camera-frame');
     this.camCollapseBtn = document.getElementById('cam-collapse-btn');
@@ -82,6 +95,14 @@ export class UIController {
       this.photoUploadInput?.click();
     });
 
+    this.wishBtn?.addEventListener('click', () => {
+      this.onLaunchWish?.();
+    });
+
+    this.audioBtn?.addEventListener('click', () => {
+      this.onToggleAudio?.();
+    });
+
     this.photoUploadInput?.addEventListener('change', (e) => {
       const files = e.target?.files;
       if (files && files.length > 0) {
@@ -91,6 +112,10 @@ export class UIController {
         this.photoUploadInput.value = '';
       }
     });
+  }
+
+  setAudioPlaying(playing) {
+    this.audioBtn?.classList.toggle('is-active', Boolean(playing));
   }
 
   setEasterEggMode(mode) {
@@ -148,7 +173,7 @@ export class UIController {
         this.camExpandLabel.textContent = '开启手势';
       }
       this.setCameraCollapsed(true);
-      this.#setStatus('键鼠模式 · 拖拽 / 滚轮 / 空格星云 / 按住 G 引力球');
+      this.#setStatus('键鼠模式 · 拖拽 / 双击许愿 / 空格星云 / G 引力球');
     }
   }
 

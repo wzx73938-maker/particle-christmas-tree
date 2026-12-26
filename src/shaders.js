@@ -127,6 +127,8 @@ export const CANOPY_VERT = /* glsl */ `
   uniform float uOrbBurst;
   uniform float uOrbBurstStrength;
   uniform float uOrbCoreGlow;
+  uniform float uWaveHeight;
+  uniform float uAudioPulse;
 
   varying vec3 vColor;
   varying float vRadiance;
@@ -166,6 +168,16 @@ export const CANOPY_VERT = /* glsl */ `
     float size = aSize;
     float radiance = aRadiance * twinkle;
     float alpha = 1.0;
+
+    // Harmonic starlight wave sweeping upward & audio-reactive shimmer
+    float waveBand = exp(-pow((heightNorm - uWaveHeight) * 7.0, 2.0)) * (1.0 - m);
+    if (uMode < 1.5) {
+      pos.xz *= 1.0 + waveBand * 0.055;
+      radiance *= 1.0 + waveBand * 0.68 + uAudioPulse * 0.26;
+      size *= 1.0 + waveBand * 0.24 + uAudioPulse * 0.11;
+    } else {
+      radiance *= 1.0 + uAudioPulse * 0.34;
+    }
 
     if (uMode > 0.5 && uMode < 1.5) {
       // Flowing ribbon pulse travelling upward along the dual helices
@@ -311,6 +323,8 @@ export const JEWEL_STAR_VERT = /* glsl */ `
   uniform float uOrbBurst;
   uniform float uOrbBurstStrength;
   uniform float uOrbCoreGlow;
+  uniform float uWaveHeight;
+  uniform float uAudioPulse;
 
   varying vec3 vColor;
   varying float vRadiance;
@@ -337,11 +351,13 @@ export const JEWEL_STAR_VERT = /* glsl */ `
     float spinAngle = m * uTime * uNebulaSpin / (1.0 + nebulaR * 0.12);
     pos.xz = rot2D(spinAngle) * pos.xz;
 
-    // Gentle breathing for top star halo & ornaments
+    // Gentle breathing for top star halo & ornaments + harmonic wave & audio pulse
+    float heightNorm = clamp((position.y + 3.8) / 8.8, 0.0, 1.0);
+    float waveBand = exp(-pow((heightNorm - uWaveHeight) * 6.5, 2.0)) * (1.0 - m);
     float breath = 1.0 + 0.08 * sin(uTime * 1.6 + aPhase) * step(0.4, aFlare);
     float twinkle = 0.84 + 0.16 * sin(uTime * aFreq + aPhase);
-    float radiance = aRadiance * twinkle * breath;
-    float sizeScale = 1.0;
+    float radiance = aRadiance * twinkle * breath * (1.0 + waveBand * 0.78 + uAudioPulse * 0.32);
+    float sizeScale = 1.0 + waveBand * 0.28 + uAudioPulse * 0.14;
 
     vec3 worldPos = (modelMatrix * vec4(pos, 1.0)).xyz;
     if (uPointerActive > 0.001) {
@@ -535,6 +551,8 @@ export const TEXT_PARTICLE_VERT = /* glsl */ `
   uniform float uOrbBurst;
   uniform float uOrbBurstStrength;
   uniform float uOrbCoreGlow;
+  uniform float uWaveHeight;
+  uniform float uAudioPulse;
 
   varying vec3 vColor;
   varying float vRadiance;

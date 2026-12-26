@@ -194,6 +194,12 @@ button.glass-pill:active {
   opacity: 0.72;
 }
 
+.pill-icon-btn.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 12px var(--accent-soft);
+}
+
 /* Camera Preview Dock */
 #camera-dock {
   display: flex;

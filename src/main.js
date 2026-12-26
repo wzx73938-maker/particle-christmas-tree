@@ -11,6 +11,8 @@ import { TreeParticleSystem } from './treeParticles.js';
 import { EasterEggManager } from './easterEgg.js';
 import { MagicWand } from './magicWand.js';
 import { GravityOrb } from './gravityOrb.js';
+import { WishSystem } from './wishSystem.js';
+import { StarlightSoundscape } from './soundscape.js';
 import { HandTracker } from './handTracker.js';
 import { CameraRig } from './cameraRig.js';
 import { UIController } from './ui.js';
@@ -111,11 +113,24 @@ if (renderer) {
   const gravityOrb = new GravityOrb(initDpr);
   scene.add(gravityOrb.group);
 
-  // Five-layer Particle System
+  // Interactive Wish Lanterns, Willow Fireworks & Harmonic Starlight Wave
+  const wishSystem = new WishSystem(initDpr);
+  scene.add(wishSystem.group);
+
+  // Procedural Web Audio Celesta Music Box & Audio-Reactive Shimmer
+  const soundscape = new StarlightSoundscape();
+  soundscape.setOnBeatCallback(() => {
+    if (!wishSystem.waveActive && Math.random() < 0.35) {
+      wishSystem.triggerHarmonicWave();
+    }
+  });
+
+  // Multi-layer Particle System
   const treeParticles = new TreeParticleSystem(
     initDpr,
     magicWand.pointerUniforms,
-    gravityOrb.orbUniforms
+    gravityOrb.orbUniforms,
+    wishSystem.waveUniforms
   );
   scene.add(treeParticles.group);
 
@@ -197,6 +212,28 @@ if (renderer) {
     setPalette(activePalette === 'champagne' ? 'aurora' : 'champagne');
   }
 
+  const wishRaycaster = new THREE.Raycaster();
+  const wishPlane = new THREE.Plane();
+  const wishPlaneNormal = new THREE.Vector3();
+  const wishPlanePoint = new THREE.Vector3(0, CONFIG.camera.targetY, 0);
+  const wishNdc = new THREE.Vector2();
+  const wishHit = new THREE.Vector3();
+
+  let lastPeaceWishAt = 0;
+
+  function triggerWish(worldPos = null) {
+    wishSystem.launchWish(worldPos);
+    soundscape.playWishBloom();
+    ui.flashNoticeStatus(`已放飞第 ${wishSystem.wishCount} 盏星愿天灯与星尘烟花 ✨`, 2100);
+  }
+
+  async function toggleAudio() {
+    const playing = await soundscape.toggle();
+    ui.setAudioPlaying(playing);
+    ui.flashNoticeStatus(playing ? '水晶八音盒已开启 · 星光随旋律律动' : '水晶八音盒已静音', 2000);
+    return playing;
+  }
+
   let handTracker;
 
   const ui = new UIController({
@@ -221,6 +258,8 @@ if (renderer) {
         ui.flashNoticeStatus('未读取到有效图片文件');
       }
     },
+    onLaunchWish: () => triggerWish(),
+    onToggleAudio: () => toggleAudio(),
   });
 
   handTracker = new HandTracker(ui.videoEl, ui.overlayCanvas);
@@ -249,6 +288,24 @@ if (renderer) {
     ui.setCameraMode(handTracker.mode === 'camera' ? 'camera' : 'fallback');
   });
 
+  // Double-click anywhere on the canvas to release a Wish Lantern + Willow Firework at that 3D point
+  canvas.addEventListener('dblclick', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    wishNdc.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -(((e.clientY - rect.top) / rect.height) * 2 - 1)
+    );
+    camera.getWorldDirection(wishPlaneNormal).negate();
+    wishPlane.setFromNormalAndCoplanarPoint(wishPlaneNormal, wishPlanePoint);
+    wishRaycaster.setFromCamera(wishNdc, camera);
+    if (wishRaycaster.ray.intersectPlane(wishPlane, wishHit)) {
+      triggerWish(wishHit);
+    } else {
+      triggerWish();
+    }
+  });
+
   // Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') {
@@ -260,6 +317,10 @@ if (renderer) {
       const next = easterEgg.cycleMode();
       ui.setEasterEggMode(next);
       ui.flashNoticeStatus(`星云彩蛋 · ${easterEgg.getModeLabel()}`);
+    } else if (e.code === 'KeyW') {
+      triggerWish();
+    } else if (e.code === 'KeyM') {
+      toggleAudio();
     } else if (e.code === 'KeyH') {
       ui.toggleCameraCollapsed();
     }
@@ -286,6 +347,7 @@ if (renderer) {
     easterEgg.setPixelRatio(dpr);
     magicWand.setPixelRatio(dpr);
     gravityOrb.setPixelRatio(dpr);
+    wishSystem.setPixelRatio(dpr);
   }
 
   window.addEventListener('resize', handleResize);
@@ -323,6 +385,14 @@ if (renderer) {
       setMorph(handState.morphCommand);
     }
 
+    if (
+      handState.gesture === 'PEACE' &&
+      now - lastPeaceWishAt >= CONFIG.WISH_SYSTEM.gestureCooldownMs
+    ) {
+      lastPeaceWishAt = now;
+      triggerWish();
+    }
+
     // Smooth exponential damping for morph & palette crossfade
     const morphAlpha = 1 - Math.exp(-CONFIG.easing.morphDamping * dt);
     const paletteAlpha = 1 - Math.exp(-CONFIG.easing.paletteDamping * dt);
@@ -351,6 +421,9 @@ if (renderer) {
       camera,
       gravityOrb.isActive ? null : handState
     );
+    const audioPulse = soundscape.update(dt);
+    wishSystem.update(dt, elapsed, currentPaletteMix, audioPulse);
+
     treeParticles.update(elapsed, currentMorph, currentPaletteMix);
     easterEgg.update(dt, elapsed, currentMorph, currentPaletteMix, camera);
 
@@ -385,6 +458,10 @@ if (renderer) {
     simulateWand: (nx, ny, active) => magicWand.setExternalOverride(nx, ny, active),
     getGravityOrbState: () => gravityOrb.getDiagnostics(),
     simulateOrb: (nx, ny, span, active) => gravityOrb.setExternalOverride(nx, ny, span, active),
+    triggerWish: (x, y, z) =>
+      triggerWish(typeof x === 'number' ? new THREE.Vector3(x, y ?? 1.5, z ?? 0) : null),
+    getWishState: () => wishSystem.getDiagnostics(),
+    toggleAudio,
     getState: () => ({
       targetMorph,
       currentMorph,
