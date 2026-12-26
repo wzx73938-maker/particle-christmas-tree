@@ -173,6 +173,13 @@ export const CONFIG = {
     chimeCooldownMs: 140,      // Prevent chime spam during fast interactions
   },
 
+  DIY_THEMES: {
+    champagne: { label: '香槟金', basePalette: 'champagne', tintHex: '#f3cf8a', tintMix: 0.0, swatch: '#ecc88a' },
+    aurora: { label: '极光蓝', basePalette: 'aurora', tintHex: '#88e2ff', tintMix: 0.0, swatch: '#8be0f8' },
+    sakura: { label: '绯樱粉', basePalette: 'champagne', tintHex: '#ff9ec4', tintMix: 0.72, swatch: '#ffa6ca' },
+    amethyst: { label: '星辰紫', basePalette: 'aurora', tintHex: '#b992ff', tintMix: 0.70, swatch: '#c19bff' },
+  },
+
   palettes: {
     champagne: {
       label: '经典香槟金',

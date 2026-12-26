@@ -13,6 +13,7 @@ import { MagicWand } from './magicWand.js';
 import { GravityOrb } from './gravityOrb.js';
 import { WishSystem } from './wishSystem.js';
 import { StarlightSoundscape } from './soundscape.js';
+import { DiyStudio } from './diyStudio.js';
 import { HandTracker } from './handTracker.js';
 import { CameraRig } from './cameraRig.js';
 import { UIController } from './ui.js';
@@ -188,6 +189,7 @@ if (renderer) {
   let activePalette = 'champagne';
   let targetPaletteMix = 0;
   let currentPaletteMix = 0;
+  let diyBloomBase = CONFIG.bloom.strength;
   let isContextLost = false;
 
   const cameraRig = new CameraRig(camera, canvas);
@@ -201,11 +203,14 @@ if (renderer) {
     setMorph(targetMorph > 0.5 ? 0 : 1);
   }
 
-  function setPalette(name) {
+  function setPalette(name, fromDiy = false) {
     activePalette = name === 'aurora' ? 'aurora' : 'champagne';
     targetPaletteMix = activePalette === 'aurora' ? 1 : 0;
     ui.setPalette(activePalette);
     handTracker.setAccentColor(CONFIG.palettes[activePalette].uiAccent);
+    if (!fromDiy && diyStudio) {
+      diyStudio.syncExternalPalette(activePalette);
+    }
   }
 
   function togglePalette() {
@@ -235,6 +240,7 @@ if (renderer) {
   }
 
   let handTracker;
+  let diyStudio;
 
   const ui = new UIController({
     onTogglePalette: togglePalette,
@@ -263,9 +269,59 @@ if (renderer) {
   });
 
   handTracker = new HandTracker(ui.videoEl, ui.overlayCanvas);
+
+  diyStudio = new DiyStudio({
+    onBasePalette: (palKey) => setPalette(palKey, true),
+    onAccentChange: (hex) => {
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-soft', `${hex}38`);
+      handTracker.setAccentColor(hex);
+    },
+    onVisualChange: ({ bloomStrength, spinSpeed, sizeScale, customTintHex, tintMix, showSnow }) => {
+      diyBloomBase = bloomStrength;
+      CONFIG.easing.idleRotateSpeed = spinSpeed;
+      treeParticles.setDiyVisuals({ sizeScale, customTintHex, tintMix, showSnow });
+    },
+    onUpdateText: (lines, previewNebula) => {
+      easterEgg.setBlessingText(lines);
+      if (previewNebula) {
+        if (easterEgg.mode === 'off' || easterEgg.mode === 'photos') {
+          const nextMode = easterEgg.mode === 'photos' ? 'both' : 'text';
+          easterEgg.setMode(nextMode);
+          ui.setEasterEggMode(nextMode);
+        }
+        setMorph(1);
+        ui.flashNoticeStatus(`已更新星云祝福语：${lines.join(' · ')} ✨`, 2400);
+      }
+    },
+    onWishShower: () => {
+      const spots = [
+        new THREE.Vector3(-3.4, 0.4, 0.5),
+        new THREE.Vector3(3.3, 1.2, 0.2),
+        new THREE.Vector3(-2.1, 3.1, -0.6),
+        new THREE.Vector3(2.4, 3.4, -0.4),
+        new THREE.Vector3(0.0, 4.2, -0.9),
+      ];
+      spots.forEach((pt, idx) => {
+        setTimeout(() => {
+          wishSystem.launchWish(pt);
+          soundscape.playWishBloom();
+        }, idx * 240);
+      });
+      ui.flashNoticeStatus('星愿天灯烟花庆典已放飞 ✨', 2600);
+    },
+    onRequestUploadPhotos: () => ui.photoUploadInput?.click(),
+    onResetPhotos: (silent = false) => {
+      easterEgg.resetDefaultPhotos();
+      if (!silent) ui.flashNoticeStatus('已恢复默认星空相册');
+    },
+    onNotify: (msg, ms) => ui.flashNoticeStatus(msg, ms),
+  });
+
   ui.setPalette(activePalette);
   ui.setMorphTarget(targetMorph);
   ui.setEasterEggMode(easterEgg.mode);
+  diyStudio.applyInitialState();
   // Start with keyboard/mouse immediately active so Frame 1 is interactive right away
   ui.setCameraMode('fallback');
 
@@ -306,8 +362,11 @@ if (renderer) {
     }
   });
 
-  // Keyboard Shortcuts
+  // Keyboard Shortcuts (ignored while typing inside DIY inputs)
   window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
     if (e.code === 'Space') {
       e.preventDefault();
       toggleMorph();
@@ -321,6 +380,8 @@ if (renderer) {
       triggerWish();
     } else if (e.code === 'KeyM') {
       toggleAudio();
+    } else if (e.code === 'KeyD') {
+      diyStudio.toggle();
     } else if (e.code === 'KeyH') {
       ui.toggleCameraCollapsed();
     }
@@ -401,7 +462,7 @@ if (renderer) {
     currentPaletteMix += (targetPaletteMix - currentPaletteMix) * paletteAlpha;
 
     if (bloomPass) {
-      bloomPass.strength = CONFIG.bloom.strength + currentMorph * CONFIG.bloom.nebulaStrengthBoost;
+      bloomPass.strength = diyBloomBase + currentMorph * CONFIG.bloom.nebulaStrengthBoost;
     }
 
     bgUniforms.uTime.value = elapsed;
@@ -424,7 +485,7 @@ if (renderer) {
     const audioPulse = soundscape.update(dt);
     wishSystem.update(dt, elapsed, currentPaletteMix, audioPulse);
 
-    treeParticles.update(elapsed, currentMorph, currentPaletteMix);
+    treeParticles.update(elapsed, currentMorph, currentPaletteMix, dt);
     easterEgg.update(dt, elapsed, currentMorph, currentPaletteMix, camera);
 
     if (useComposer && composer) {
@@ -462,6 +523,10 @@ if (renderer) {
       triggerWish(typeof x === 'number' ? new THREE.Vector3(x, y ?? 1.5, z ?? 0) : null),
     getWishState: () => wishSystem.getDiagnostics(),
     toggleAudio,
+    openDiy: (open = true) => diyStudio.setOpen(open),
+    applyDiyTheme: (theme) => diyStudio.applyTheme(theme),
+    getDiyShareUrl: () => diyStudio.buildShareUrl(),
+    getDiyState: () => diyStudio.getState(),
     getState: () => ({
       targetMorph,
       currentMorph,

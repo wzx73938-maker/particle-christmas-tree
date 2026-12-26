@@ -365,6 +365,11 @@ export class EasterEggManager {
     });
   }
 
+  resetDefaultPhotos() {
+    this.#buildPresetPhotos();
+    return this.photoCards.length;
+  }
+
   #buildPresetPhotos() {
     this.loadGeneration += 1;
     this.#clearPhotoWall();

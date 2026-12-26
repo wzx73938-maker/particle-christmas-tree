@@ -78,11 +78,319 @@ button.glass-pill:active {
   transform: scale(0.97);
 }
 
-.top-right {
+.top-right-group {
   position: fixed;
   top: 20px;
   right: 22px;
-  z-index: 20;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#diy-toggle-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36), 0 0 14px var(--accent-soft);
+}
+
+/* Collapsible Frosted-Glass DIY Studio Drawer */
+.diy-drawer {
+  position: fixed;
+  top: 68px;
+  right: 22px;
+  width: 292px;
+  max-height: calc(100vh - 156px);
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: rgba(7, 12, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
+  color: var(--text-main);
+  opacity: 0;
+  transform: translateX(18px) scale(0.98);
+  pointer-events: none;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.diy-drawer.is-open {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+}
+
+.diy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.diy-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.diy-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.diy-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.diy-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.diy-close-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text-main);
+}
+
+.diy-body {
+  padding: 12px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.diy-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.diy-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+}
+
+.diy-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.diy-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.diy-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(238, 243, 255, 0.88);
+}
+
+.diy-value {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.diy-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.diy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.diy-chip:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.diy-chip.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.diy-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.diy-color-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.diy-color-picker input[type="color"] {
+  width: 28px;
+  height: 20px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.diy-input-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diy-input {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(3, 6, 16, 0.65);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 180ms ease;
+}
+
+.diy-input:focus {
+  border-color: var(--accent);
+}
+
+.diy-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.diy-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.diy-range {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  height: 4px;
+}
+
+.diy-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding-top: 2px;
+  cursor: pointer;
+}
+
+.diy-toggle-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.diy-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.diy-btn {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 150ms ease;
+}
+
+.diy-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.diy-btn:active {
+  transform: scale(0.97);
+}
+
+.diy-btn-accent {
+  background: var(--accent-soft);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.diy-btn-festive {
+  background: linear-gradient(135deg, rgba(236, 200, 138, 0.22), rgba(255, 138, 174, 0.20));
+  border-color: rgba(255, 224, 170, 0.28);
+  color: #fff3da;
+  font-weight: 500;
+}
+
+.diy-footer {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.diy-btn-primary {
+  flex: 1;
+  background: var(--accent);
+  border-color: transparent;
+  color: #090e1c;
+  font-weight: 600;
+}
+
+.diy-btn-primary:hover {
+  background: #fff3d6;
+}
+
+.diy-btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
 }
 
 .bottom-left {

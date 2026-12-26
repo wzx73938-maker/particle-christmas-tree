@@ -129,6 +129,9 @@ export const CANOPY_VERT = /* glsl */ `
   uniform float uOrbCoreGlow;
   uniform float uWaveHeight;
   uniform float uAudioPulse;
+  uniform float uSizeScale;
+  uniform vec3 uCustomTint;
+  uniform float uTintMix;
 
   varying vec3 vColor;
   varying float vRadiance;
@@ -263,13 +266,20 @@ export const CANOPY_VERT = /* glsl */ `
       size *= mix(1.0, 0.56, s);
     }
 
-    vColor = mix(aColorA, aColorB, uPaletteMix);
+    vec3 baseCol = mix(aColorA, aColorB, uPaletteMix);
+    if (uTintMix > 0.001) {
+      float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
+      vec3 tinted = mix(uCustomTint * (0.42 + 1.18 * lum), vec3(1.0, 0.98, 0.96), smoothstep(0.62, 1.0, lum) * 0.55);
+      vColor = mix(baseCol, tinted, uTintMix);
+    } else {
+      vColor = baseCol;
+    }
     vRadiance = radiance;
     vAlpha = alpha;
 
     vec4 mvPosition = viewMatrix * vec4(worldPos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    gl_PointSize = clamp(size * uPixelRatio * (310.0 / max(-mvPosition.z, 0.5)), 1.0, uMaxPointSize);
+    gl_PointSize = clamp(size * uSizeScale * uPixelRatio * (310.0 / max(-mvPosition.z, 0.5)), 1.0, uMaxPointSize * max(uSizeScale, 1.0));
   }
 `;
 
@@ -325,6 +335,9 @@ export const JEWEL_STAR_VERT = /* glsl */ `
   uniform float uOrbCoreGlow;
   uniform float uWaveHeight;
   uniform float uAudioPulse;
+  uniform float uSizeScale;
+  uniform vec3 uCustomTint;
+  uniform float uTintMix;
 
   varying vec3 vColor;
   varying float vRadiance;
@@ -415,14 +428,21 @@ export const JEWEL_STAR_VERT = /* glsl */ `
       sizeScale *= mix(1.0, 0.68, s);
     }
 
-    vColor = mix(aColorA, aColorB, uPaletteMix);
+    vec3 baseCol = mix(aColorA, aColorB, uPaletteMix);
+    if (uTintMix > 0.001) {
+      float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
+      vec3 tinted = mix(uCustomTint * (0.45 + 1.15 * lum), vec3(1.0, 0.98, 0.96), smoothstep(0.60, 1.0, lum) * 0.62);
+      vColor = mix(baseCol, tinted, uTintMix);
+    } else {
+      vColor = baseCol;
+    }
     vRadiance = radiance;
     vFlare = aFlare;
 
     vec4 mvPosition = viewMatrix * vec4(worldPos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    float pSize = aSize * breath * sizeScale * uPixelRatio * (310.0 / max(-mvPosition.z, 0.5));
-    gl_PointSize = clamp(pSize, 1.5, uMaxPointSize);
+    float pSize = aSize * breath * sizeScale * uSizeScale * uPixelRatio * (310.0 / max(-mvPosition.z, 0.5));
+    gl_PointSize = clamp(pSize, 1.5, uMaxPointSize * max(uSizeScale, 1.0));
   }
 `;
 
@@ -553,6 +573,9 @@ export const TEXT_PARTICLE_VERT = /* glsl */ `
   uniform float uOrbCoreGlow;
   uniform float uWaveHeight;
   uniform float uAudioPulse;
+  uniform float uSizeScale;
+  uniform vec3 uCustomTint;
+  uniform float uTintMix;
 
   varying vec3 vColor;
   varying float vRadiance;

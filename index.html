@@ -9,17 +9,122 @@
   <body>
     <canvas id="stage" aria-label="3D 粒子圣诞树画布"></canvas>
 
-    <!-- Top-right minimal palette toggle -->
-    <button
-      id="palette-btn"
-      class="glass-pill top-right ui-interactive"
-      type="button"
-      title="切换配色主题 (C)"
-      aria-label="切换配色主题"
-    >
-      <span class="palette-swatch" aria-hidden="true"></span>
-      <span id="palette-label">经典香槟金</span>
-    </button>
+    <!-- Top-right minimal action cluster (DIY Studio + Palette toggle) -->
+    <div class="top-right-group ui-interactive">
+      <button
+        id="diy-toggle-btn"
+        class="glass-pill"
+        type="button"
+        title="打开星光 DIY 定制工坊 (D)"
+        aria-label="打开星光 DIY 定制工坊"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M18.4 5.6l-2.1 2.1m-8.6 8.6l-2.1 2.1" stroke-linecap="round" />
+        </svg>
+        <span>定制 DIY</span>
+      </button>
+      <button
+        id="palette-btn"
+        class="glass-pill"
+        type="button"
+        title="切换配色主题 (C)"
+        aria-label="切换配色主题"
+      >
+        <span class="palette-swatch" aria-hidden="true"></span>
+        <span id="palette-label">经典香槟金</span>
+      </button>
+    </div>
+
+    <!-- Collapsible frosted-glass DIY Studio Drawer -->
+    <aside id="diy-drawer" class="diy-drawer ui-interactive" aria-hidden="true" aria-label="星光圣诞树 DIY 定制工坊">
+      <div class="diy-header">
+        <div class="diy-title-wrap">
+          <span class="diy-title">星光 DIY 定制工坊</span>
+          <span class="diy-subtitle">实时微调光影、配色与专属祝福</span>
+        </div>
+        <button id="diy-close-btn" class="diy-close-btn" type="button" title="收起面板 (D)" aria-label="收起面板">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="diy-body">
+        <section class="diy-section">
+          <div class="diy-label-row">
+            <span class="diy-label">大师配色与自由调色</span>
+            <span id="diy-color-hex" class="diy-value">#F3CF8A</span>
+          </div>
+          <div class="diy-theme-grid">
+            <button type="button" class="diy-chip is-selected" data-diy-theme="champagne">
+              <span class="diy-chip-dot" style="background:#ecc88a"></span>香槟金
+            </button>
+            <button type="button" class="diy-chip" data-diy-theme="aurora">
+              <span class="diy-chip-dot" style="background:#8be0f8"></span>极光蓝
+            </button>
+            <button type="button" class="diy-chip" data-diy-theme="sakura">
+              <span class="diy-chip-dot" style="background:#ffa6ca"></span>绯樱粉
+            </button>
+            <button type="button" class="diy-chip" data-diy-theme="amethyst">
+              <span class="diy-chip-dot" style="background:#c19bff"></span>星辰紫
+            </button>
+          </div>
+          <label class="diy-color-picker">
+            <span>自由主色染韵</span>
+            <input id="diy-color-input" type="color" value="#f3cf8a" />
+          </label>
+        </section>
+
+        <section class="diy-section">
+          <div class="diy-label-row">
+            <span class="diy-label">星云 3D 粒子祝福语</span>
+          </div>
+          <div class="diy-input-stack">
+            <input id="diy-line1" class="diy-input" type="text" maxlength="28" placeholder="第一行（如 Merry Christmas）" value="Merry Christmas" />
+            <input id="diy-line2" class="diy-input" type="text" maxlength="28" placeholder="第二行（如 2026 / 致最爱的你）" value="2026" />
+          </div>
+          <button id="diy-apply-text" class="diy-btn diy-btn-accent" type="button">应用文字并预览星云</button>
+        </section>
+
+        <section class="diy-section">
+          <div class="diy-label-row">
+            <span class="diy-label">光影与粒子氛围</span>
+          </div>
+          <div class="diy-slider-row">
+            <div class="diy-slider-head"><span>梦幻辉光</span><span id="diy-bloom-val" class="diy-value">0.62</span></div>
+            <input id="diy-bloom" class="diy-range" type="range" min="0.25" max="1.10" step="0.02" value="0.62" />
+          </div>
+          <div class="diy-slider-row">
+            <div class="diy-slider-head"><span>星树自转</span><span id="diy-spin-val" class="diy-value">0.09×</span></div>
+            <input id="diy-spin" class="diy-range" type="range" min="0" max="0.45" step="0.01" value="0.085" />
+          </div>
+          <div class="diy-slider-row">
+            <div class="diy-slider-head"><span>星芒大小</span><span id="diy-size-val" class="diy-value">100%</span></div>
+            <input id="diy-size" class="diy-range" type="range" min="0.65" max="1.45" step="0.05" value="1.00" />
+          </div>
+          <label class="diy-toggle-row">
+            <span>景深飘雪氛围</span>
+            <input id="diy-snow" type="checkbox" checked />
+          </label>
+        </section>
+
+        <section class="diy-section">
+          <div class="diy-label-row">
+            <span class="diy-label">星云相册与互动庆典</span>
+          </div>
+          <div class="diy-btn-grid">
+            <button id="diy-upload-photo" class="diy-btn" type="button">上传照片</button>
+            <button id="diy-reset-photo" class="diy-btn" type="button">默认星空</button>
+          </div>
+          <button id="diy-wish-shower" class="diy-btn diy-btn-festive" type="button">✨ 放飞星愿天灯烟花庆典</button>
+        </section>
+      </div>
+
+      <div class="diy-footer">
+        <button id="diy-share-link" class="diy-btn diy-btn-primary" type="button">复制专属 DIY 分享链接</button>
+        <button id="diy-reset-all" class="diy-btn diy-btn-ghost" type="button">重置</button>
+      </div>
+    </aside>
 
     <!-- Bottom-left minimal status bar -->
     <div id="status-pill" class="glass-pill bottom-left ui-interactive" role="status" aria-live="polite">

@@ -132,7 +132,14 @@ export class TreeParticleSystem {
       uPaletteMix: { value: 0 },
       uPixelRatio: { value: pixelRatio },
       uNebulaSpin: { value: CONFIG.nebula.spinSpeed },
+      uSizeScale: { value: 1.0 },
+      uCustomTint: { value: new THREE.Color('#f3cf8a') },
+      uTintMix: { value: 0.0 },
     };
+
+    this.targetTintColor = new THREE.Color('#f3cf8a');
+    this.targetTintMix = 0.0;
+    this.snowPoints = null;
 
     this.#buildCanopyLayer();
     this.#buildRibbonLayer();
@@ -179,6 +186,9 @@ export class TreeParticleSystem {
         uPaletteMix: this.sharedUniforms.uPaletteMix,
         uPixelRatio: this.sharedUniforms.uPixelRatio,
         uNebulaSpin: this.sharedUniforms.uNebulaSpin,
+        uSizeScale: this.sharedUniforms.uSizeScale,
+        uCustomTint: this.sharedUniforms.uCustomTint,
+        uTintMix: this.sharedUniforms.uTintMix,
         ...this.pointerUniforms,
         ...this.orbUniforms,
         ...this.waveUniforms,
@@ -679,6 +689,7 @@ export class TreeParticleSystem {
 
     const points = new THREE.Points(geom, mat);
     points.frustumCulled = false;
+    this.snowPoints = points;
     this.geometries.push(geom);
     this.group.add(points);
   }
@@ -868,10 +879,28 @@ export class TreeParticleSystem {
     this.sharedUniforms.uPixelRatio.value = pixelRatio;
   }
 
-  update(elapsed, morphValue, paletteMix) {
+  setDiyVisuals({ sizeScale, customTintHex, tintMix, showSnow } = {}) {
+    if (typeof sizeScale === 'number') {
+      this.sharedUniforms.uSizeScale.value = Math.min(1.5, Math.max(0.6, sizeScale));
+    }
+    if (typeof customTintHex === 'string') {
+      this.targetTintColor.set(customTintHex);
+    }
+    if (typeof tintMix === 'number') {
+      this.targetTintMix = Math.min(1, Math.max(0, tintMix));
+    }
+    if (typeof showSnow === 'boolean' && this.snowPoints) {
+      this.snowPoints.visible = showSnow;
+    }
+  }
+
+  update(elapsed, morphValue, paletteMix, dt = 0.016) {
     this.sharedUniforms.uTime.value = elapsed;
     this.sharedUniforms.uMorph.value = morphValue;
     this.sharedUniforms.uPaletteMix.value = paletteMix;
+    const tintAlpha = 1 - Math.exp(-5.0 * dt);
+    this.sharedUniforms.uCustomTint.value.lerp(this.targetTintColor, tintAlpha);
+    this.sharedUniforms.uTintMix.value += (this.targetTintMix - this.sharedUniforms.uTintMix.value) * tintAlpha;
   }
 
   dispose() {
