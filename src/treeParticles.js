@@ -7,6 +7,8 @@ import {
   JEWEL_STAR_FRAG,
   SNOW_VERT,
   SNOW_FRAG,
+  FIREFLY_VERT,
+  METEOR_VERT,
 } from './shaders.js';
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -133,6 +135,8 @@ export class TreeParticleSystem {
     this.#buildTopStarLayer();
     this.#buildSnowLayer();
     this.#buildReflectionLayer();
+    this.#buildFireflyLayer();
+    this.#buildMeteorLayer();
   }
 
   #resolvePalette(p) {
@@ -146,13 +150,17 @@ export class TreeParticleSystem {
       accentAmber: toLinearColor(p.accentAmber),
       ribbonA: toLinearColor(p.ribbonA),
       ribbonB: toLinearColor(p.ribbonB),
+      ribbonC: toLinearColor(p.ribbonC),
       ornamentGold: toLinearColor(p.ornamentGold),
       ornamentRuby: toLinearColor(p.ornamentRuby),
       ornamentIce: toLinearColor(p.ornamentIce),
+      ornamentRose: toLinearColor(p.ornamentRose),
       starCore: toLinearColor(p.starCore),
       starTip: toLinearColor(p.starTip),
       snow: toLinearColor(p.snow),
       reflection: toLinearColor(p.reflection),
+      fireflyA: toLinearColor(p.fireflyA),
+      fireflyB: toLinearColor(p.fireflyB),
     };
   }
 
@@ -292,7 +300,8 @@ export class TreeParticleSystem {
 
   #buildRibbonLayer() {
     const count = CONFIG.particles.ribbonCount;
-    const perStrand = Math.floor(count / 2);
+    const strandCount = 3;
+    const perStrand = Math.floor(count / strandCount);
     const { height, baseY, baseRadius, ribbonTurns } = CONFIG.tree;
     const rng = this.rng;
 
@@ -307,15 +316,18 @@ export class TreeParticleSystem {
     const radiances = new Float32Array(count);
     const ribbonT = new Float32Array(count);
 
+    const strandColsA = [this.palA.ribbonA, this.palA.ribbonB, this.palA.ribbonC];
+    const strandColsB = [this.palB.ribbonA, this.palB.ribbonB, this.palB.ribbonC];
+
     for (let i = 0; i < count; i++) {
-      const strand = i < perStrand ? 0 : 1;
-      const localIdx = strand === 0 ? i : i - perStrand;
+      const strand = Math.min(strandCount - 1, Math.floor(i / perStrand));
+      const localIdx = i - strand * perStrand;
       const t = (localIdx + rng() * 0.6) / perStrand;
       const h = 0.02 + t * 0.92;
-      const angle = t * ribbonTurns * Math.PI * 2 + strand * Math.PI;
+      const angle = t * ribbonTurns * Math.PI * 2 + (strand * Math.PI * 2) / strandCount;
 
-      const coneR = baseRadius * Math.pow(Math.max(0.0, 1.0 - h), 0.89) * 1.05;
-      const r = coneR + (rng() - 0.5) * 0.09;
+      const coneR = baseRadius * Math.pow(Math.max(0.0, 1.0 - h), 0.89) * (1.04 + strand * 0.022);
+      const r = coneR + (rng() - 0.5) * 0.095;
       const x = Math.cos(angle) * r;
       const z = Math.sin(angle) * r;
       const y = baseY + h * height + (rng() - 0.5) * 0.13;
@@ -323,26 +335,26 @@ export class TreeParticleSystem {
       writeVec3(positions, i, x, y, z);
 
       const [nx, ny, nz] = createNebulaPoint(rng, {
-        arms: 2,
+        arms: strandCount,
         forcedArm: strand,
-        minR: 2.2,
-        maxR: CONFIG.nebula.maxRadius * 1.04,
+        minR: 2.1,
+        maxR: CONFIG.nebula.maxRadius * 1.06,
         radialBias: 0.88,
         armTightness: 0.48,
-        scatterScale: 0.42,
+        scatterScale: 0.40,
       });
       writeVec3(nebulaPos, i, nx, ny, nz);
 
-      const colA = strand === 0 ? this.palA.ribbonA : this.palA.ribbonB;
-      const colB = strand === 0 ? this.palB.ribbonA : this.palB.ribbonB;
-      writeColor(colorA, i, mixLinear(colA, this.palA.coreIvory, rng() * 0.28));
-      writeColor(colorB, i, mixLinear(colB, this.palB.coreIvory, rng() * 0.28));
+      const colA = strandColsA[strand];
+      const colB = strandColsB[strand];
+      writeColor(colorA, i, mixLinear(colA, this.palA.coreIvory, rng() * 0.30));
+      writeColor(colorB, i, mixLinear(colB, this.palB.coreIvory, rng() * 0.30));
 
-      sizes[i] = 0.13 + rng() * 0.11;
+      sizes[i] = 0.135 + rng() * 0.115;
       phases[i] = rng() * Math.PI * 2;
-      freqs[i] = 1.4 + rng() * 1.8;
+      freqs[i] = 1.5 + rng() * 1.9;
       seeds[i] = Math.min(1.0, t * 0.78 + rng() * 0.22);
-      radiances[i] = 0.95 + rng() * 0.35;
+      radiances[i] = 1.02 + rng() * 0.38;
       ribbonT[i] = t;
     }
 
@@ -408,25 +420,28 @@ export class TreeParticleSystem {
       const pick = rng();
       let colA;
       let colB;
-      if (pick < 0.55) {
+      if (pick < 0.40) {
         colA = this.palA.ornamentGold;
         colB = this.palB.ornamentGold;
-      } else if (pick < 0.83) {
+      } else if (pick < 0.64) {
         colA = this.palA.ornamentRuby;
         colB = this.palB.ornamentRuby;
-      } else {
+      } else if (pick < 0.84) {
         colA = this.palA.ornamentIce;
         colB = this.palB.ornamentIce;
+      } else {
+        colA = this.palA.ornamentRose;
+        colB = this.palB.ornamentRose;
       }
       writeColor(colorA, i, colA);
       writeColor(colorB, i, colB);
 
-      sizes[i] = 0.31 + rng() * 0.15;
+      sizes[i] = 0.33 + rng() * 0.17;
       phases[i] = rng() * Math.PI * 2;
-      freqs[i] = 1.1 + rng() * 1.6;
+      freqs[i] = 1.2 + rng() * 1.8;
       seeds[i] = Math.min(1.0, h * 0.65 + rng() * 0.35);
-      radiances[i] = 1.15 + rng() * 0.40;
-      flares[i] = 0.40 + rng() * 0.32;
+      radiances[i] = 1.24 + rng() * 0.46;
+      flares[i] = 0.48 + rng() * 0.37;
     }
 
     const geom = new THREE.BufferGeometry();
@@ -468,9 +483,9 @@ export class TreeParticleSystem {
     const flares = new Float32Array(count);
 
     // Precompute 10 vertices of a classic 5-pointed star in XY
-    const outerR = 0.56;
-    const innerR = 0.23;
-    const depthZ = 0.16;
+    const outerR = 0.64;
+    const innerR = 0.25;
+    const depthZ = 0.18;
     const starVertices = [];
     for (let k = 0; k < 10; k++) {
       const a = (k * Math.PI) / 5 + Math.PI / 2;
@@ -488,7 +503,7 @@ export class TreeParticleSystem {
       let flare = 0.55;
       let tColor = 0.3;
 
-      if (role < 0.62) {
+      if (role < 0.56) {
         // Faceted 3D polygram star triangles (front & back extruded pyramid facets)
         const seg = Math.floor(rng() * 10);
         const v1 = starVertices[seg];
@@ -513,33 +528,57 @@ export class TreeParticleSystem {
         sy = (w1 * v1[1] + w2 * v2[1]) / sum;
         sz = ((w0 * depthZ) / sum) * zSign;
         tColor = 1.0 - w0 / sum;
-        rad = 0.98 + (1.0 - tColor) * 0.36;
-        size = 0.11 + rng() * 0.08;
-        flare = 0.30 + (1.0 - tColor) * 0.35;
-      } else if (role < 0.86) {
+        rad = 1.05 + (1.0 - tColor) * 0.40;
+        size = 0.115 + rng() * 0.085;
+        flare = 0.36 + (1.0 - tColor) * 0.38;
+      } else if (role < 0.78) {
         // Radiant incandescent core cluster
         const theta = rng() * Math.PI * 2;
         const phi = Math.acos(2 * rng() - 1);
-        const r = Math.pow(rng(), 1.5) * 0.22;
+        const r = Math.pow(rng(), 1.5) * 0.24;
         sx = r * Math.sin(phi) * Math.cos(theta);
         sy = r * Math.cos(phi);
         sz = r * Math.sin(phi) * Math.sin(theta);
-        tColor = 0.08;
-        rad = 1.24 + rng() * 0.34;
-        size = 0.15 + rng() * 0.11;
-        flare = 0.72;
+        tColor = 0.06;
+        rad = 1.32 + rng() * 0.38;
+        size = 0.16 + rng() * 0.11;
+        flare = 0.78;
+      } else if (role < 0.90) {
+        // Subtle axial volumetric light rays radiating from the star
+        const axisPick = rng();
+        const dist = 0.30 + Math.pow(rng(), 1.35) * 1.15;
+        const sign = rng() < 0.5 ? 1 : -1;
+        if (axisPick < 0.48) {
+          sx = sign * dist;
+          sy = (rng() - 0.5) * 0.06;
+          sz = (rng() - 0.5) * 0.06;
+        } else if (axisPick < 0.82) {
+          sx = (rng() - 0.5) * 0.06;
+          sy = sign * dist * 0.88;
+          sz = (rng() - 0.5) * 0.06;
+        } else {
+          const diag = sign * dist * 0.58;
+          sx = diag;
+          sy = (rng() < 0.5 ? 1 : -1) * diag;
+          sz = (rng() - 0.5) * 0.08;
+        }
+        const falloff = Math.max(0.0, 1.0 - dist / 1.48);
+        tColor = 0.45 + 0.45 * (1.0 - falloff);
+        rad = 0.45 + falloff * 0.72;
+        size = 0.10 + falloff * 0.11;
+        flare = 0.65;
       } else {
         // Breathing outer starlight halo
         const theta = rng() * Math.PI * 2;
         const phi = Math.acos(2 * rng() - 1);
-        const r = 0.24 + rng() * 0.48;
+        const r = 0.28 + rng() * 0.56;
         sx = r * Math.sin(phi) * Math.cos(theta);
         sy = r * Math.cos(phi);
         sz = r * Math.sin(phi) * Math.sin(theta);
         tColor = 0.75;
-        rad = 0.56 + rng() * 0.34;
+        rad = 0.60 + rng() * 0.36;
         size = 0.13 + rng() * 0.14;
-        flare = 0.85;
+        flare = 0.88;
       }
 
       writeVec3(positions, i, sx, apexY + sy, sz);
@@ -700,6 +739,118 @@ export class TreeParticleSystem {
       uMode: { value: 2.0 },
       uMaxPointSize: { value: 36.0 },
     });
+
+    const points = new THREE.Points(geom, mat);
+    points.frustumCulled = false;
+    this.geometries.push(geom);
+    this.group.add(points);
+  }
+
+  #buildFireflyLayer() {
+    const count = CONFIG.particles.fireflyCount;
+    const rng = this.rng;
+    const minY = -4.2;
+    const maxY = 7.4;
+
+    const positions = new Float32Array(count * 3);
+    const colorA = new Float32Array(count * 3);
+    const colorB = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const speeds = new Float32Array(count);
+    const phases = new Float32Array(count);
+    const radii = new Float32Array(count);
+    const radiances = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const y = minY + rng() * (maxY - minY);
+      const r = 1.4 + Math.pow(rng(), 0.82) * 3.9;
+      const phase = rng() * Math.PI * 2;
+      writeVec3(positions, i, Math.cos(phase) * r, y, Math.sin(phase) * r);
+
+      const mixT = rng();
+      writeColor(colorA, i, mixLinear(this.palA.fireflyA, this.palA.fireflyB, mixT));
+      writeColor(colorB, i, mixLinear(this.palB.fireflyA, this.palB.fireflyB, mixT));
+
+      sizes[i] = 0.10 + rng() * 0.13;
+      speeds[i] = 0.25 + rng() * 0.42;
+      phases[i] = phase;
+      radii[i] = r;
+      radiances[i] = 0.82 + rng() * 0.48;
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('aColorA', new THREE.BufferAttribute(colorA, 3));
+    geom.setAttribute('aColorB', new THREE.BufferAttribute(colorB, 3));
+    geom.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geom.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    geom.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    geom.setAttribute('aRadius', new THREE.BufferAttribute(radii, 1));
+    geom.setAttribute('aRadiance', new THREE.BufferAttribute(radiances, 1));
+
+    const mat = this.#createPointMaterial(FIREFLY_VERT, SOFT_STAR_FRAG, {
+      uMinY: { value: minY },
+      uMaxY: { value: maxY },
+      uMaxPointSize: { value: 38.0 },
+    });
+
+    const points = new THREE.Points(geom, mat);
+    points.frustumCulled = false;
+    this.geometries.push(geom);
+    this.group.add(points);
+  }
+
+  #buildMeteorLayer() {
+    const meteorCount = CONFIG.particles.meteorCount;
+    const trailSteps = 28;
+    const total = meteorCount * trailSteps;
+    const rng = this.rng;
+
+    const positions = new Float32Array(total * 3);
+    const starts = new Float32Array(total * 3);
+    const velocities = new Float32Array(total * 3);
+    const tailTs = new Float32Array(total);
+    const cycleOffsets = new Float32Array(total);
+    const cyclePeriods = new Float32Array(total);
+    const sizes = new Float32Array(total);
+
+    for (let m = 0; m < meteorCount; m++) {
+      const dirSign = m % 2 === 0 ? 1 : -1;
+      const sx = dirSign * (-12.5 - rng() * 5.5);
+      const sy = 6.8 + rng() * 5.2;
+      const sz = -15.5 - rng() * 8.5;
+
+      const vx = dirSign * (13.0 + rng() * 5.5);
+      const vy = -(5.5 + rng() * 3.5);
+      const vz = (rng() - 0.5) * 1.8;
+
+      const cyclePeriod = 7.2 + rng() * 5.8;
+      const cycleOffset = (m / meteorCount) * cyclePeriod + rng() * 1.6;
+      const headSize = 0.58 + rng() * 0.28;
+
+      for (let s = 0; s < trailSteps; s++) {
+        const idx = m * trailSteps + s;
+        const tailT = s / (trailSteps - 1);
+        writeVec3(positions, idx, sx, sy, sz);
+        writeVec3(starts, idx, sx, sy, sz);
+        writeVec3(velocities, idx, vx, vy, vz);
+        tailTs[idx] = tailT;
+        cycleOffsets[idx] = cycleOffset;
+        cyclePeriods[idx] = cyclePeriod;
+        sizes[idx] = headSize;
+      }
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('aStart', new THREE.BufferAttribute(starts, 3));
+    geom.setAttribute('aVelocity', new THREE.BufferAttribute(velocities, 3));
+    geom.setAttribute('aTailT', new THREE.BufferAttribute(tailTs, 1));
+    geom.setAttribute('aCycleOffset', new THREE.BufferAttribute(cycleOffsets, 1));
+    geom.setAttribute('aCyclePeriod', new THREE.BufferAttribute(cyclePeriods, 1));
+    geom.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+
+    const mat = this.#createPointMaterial(METEOR_VERT, SOFT_STAR_FRAG);
 
     const points = new THREE.Points(geom, mat);
     points.frustumCulled = false;

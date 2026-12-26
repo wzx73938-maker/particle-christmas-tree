@@ -79,6 +79,7 @@ if (renderer) {
   const aurora = CONFIG.palettes.aurora;
   const bgUniforms = {
     uResolution: { value: new THREE.Vector2(initW, initH) },
+    uTime: { value: 0 },
     uPaletteMix: { value: 0 },
     uMorph: { value: 0 },
     uBgEdgeA: { value: new THREE.Color(champ.bgEdge) },
@@ -333,6 +334,7 @@ if (renderer) {
       bloomPass.strength = CONFIG.bloom.strength + currentMorph * CONFIG.bloom.nebulaStrengthBoost;
     }
 
+    bgUniforms.uTime.value = elapsed;
     bgUniforms.uMorph.value = currentMorph;
     bgUniforms.uPaletteMix.value = currentPaletteMix;
 

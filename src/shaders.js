@@ -9,6 +9,7 @@ export const BACKGROUND_VERT = /* glsl */ `
 
 export const BACKGROUND_FRAG = /* glsl */ `
   uniform vec2 uResolution;
+  uniform float uTime;
   uniform float uPaletteMix;
   uniform float uMorph;
   uniform vec3 uBgEdgeA;
@@ -25,6 +26,12 @@ export const BACKGROUND_FRAG = /* glsl */ `
     return fract(magic.z * fract(dot(fragCoord, magic.xy)));
   }
 
+  float hash21(vec2 p) {
+    p = fract(p * vec2(234.34, 435.345));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+  }
+
   void main() {
     vec3 edgeCol = mix(uBgEdgeA, uBgEdgeB, uPaletteMix);
     vec3 centerCol = mix(uBgCenterA, uBgCenterB, uPaletteMix);
@@ -35,19 +42,51 @@ export const BACKGROUND_FRAG = /* glsl */ `
     centered.x *= aspect * 0.68;
 
     float radialDist = length(centered);
-    float radialGlow = exp(-radialDist * radialDist * 3.2);
+    float radialGlow = exp(-radialDist * radialDist * 2.9);
 
     vec2 auraOffset = vUv - vec2(0.5, 0.46);
-    auraOffset.x *= aspect * 1.15;
+    auraOffset.x *= aspect * 1.12;
     auraOffset.y *= 0.72;
     float auraDist = length(auraOffset);
-    float treeAura = exp(-auraDist * auraDist * 7.5) * mix(0.48, 0.30, uMorph);
+    float treeAura = exp(-auraDist * auraDist * 6.8) * mix(0.62, 0.36, uMorph);
 
     vec3 col = mix(edgeCol, centerCol, clamp(radialGlow, 0.0, 1.0));
     col += auraCol * treeAura;
 
-    float vignette = smoothstep(1.25, 0.25, radialDist);
-    col *= mix(0.76, 1.0, vignette);
+    // Flowing celestial aurora silk curtains across upper night sky
+    float skyMask = smoothstep(0.28, 0.92, vUv.y) * smoothstep(1.06, 0.62, vUv.y);
+    float wave1 = sin(vUv.x * 5.2 + uTime * 0.22 + sin(vUv.y * 4.0 - uTime * 0.14) * 1.4);
+    float wave2 = sin(vUv.x * 8.6 - uTime * 0.18 + cos(vUv.y * 5.5 + uTime * 0.11) * 1.2);
+    float curtainA = pow(0.5 + 0.5 * wave1, 3.2) * exp(-abs(vUv.y - 0.76 - wave2 * 0.05) * 6.5);
+    float curtainB = pow(0.5 + 0.5 * wave2, 3.6) * exp(-abs(vUv.y - 0.68 + wave1 * 0.06) * 7.2);
+
+    // Champagne theme: subtle antique rose-gold & deep twilight indigo silk
+    vec3 veilWarm1 = vec3(0.085, 0.052, 0.095);
+    vec3 veilWarm2 = vec3(0.115, 0.072, 0.042);
+    // Aurora theme: shimmering polar teal & celestial sapphire-violet curtains
+    vec3 veilIce1 = vec3(0.020, 0.135, 0.145);
+    vec3 veilIce2 = vec3(0.055, 0.075, 0.175);
+
+    vec3 veilCol1 = mix(veilWarm1, veilIce1, uPaletteMix);
+    vec3 veilCol2 = mix(veilWarm2, veilIce2, uPaletteMix);
+    col += (veilCol1 * curtainA + veilCol2 * curtainB) * skyMask * 0.85;
+
+    // Delicate distant deep-space starfield shimmer
+    vec2 starGrid = vUv * vec2(aspect * 56.0, 56.0);
+    vec2 starCell = floor(starGrid);
+    vec2 starUv = fract(starGrid) - 0.5;
+    float rnd = hash21(starCell);
+    if (rnd > 0.935) {
+      vec2 jitter = vec2(hash21(starCell + 13.7), hash21(starCell + 29.3)) - 0.5;
+      float sd = length(starUv - jitter * 0.55);
+      float twinkle = 0.55 + 0.45 * sin(uTime * (1.2 + rnd * 3.0) + rnd * 62.8);
+      float star = exp(-sd * sd * 95.0) * twinkle * smoothstep(0.12, 0.55, vUv.y);
+      vec3 starTint = mix(vec3(0.95, 0.88, 0.78), vec3(0.76, 0.92, 1.0), fract(rnd * 17.3));
+      col += starTint * star * 0.28;
+    }
+
+    float vignette = smoothstep(1.28, 0.24, radialDist);
+    col *= mix(0.74, 1.0, vignette);
 
     // Subtle 8-bit dither to prevent gradient banding
     float dither = (interleavedGradientNoise(gl_FragCoord.xy) - 0.5) / 255.0;
@@ -135,9 +174,12 @@ export const CANOPY_VERT = /* glsl */ `
       radiance = aRadiance * (0.68 + 0.82 * waveA + 0.18 * waveB);
       size *= 0.88 + 0.42 * waveA;
     } else if (uMode >= 1.5) {
-      // Base starlight reflection ripples subtly and dissolves in nebula mode
-      float ripple = 0.75 + 0.25 * sin(length(position.xz) * 3.4 - uTime * 1.35 + aPhase);
+      // Base starlight reflection with expanding concentric light ripples
+      float rFloor = length(position.xz);
+      float ringPulse = pow(0.5 + 0.5 * sin(rFloor * 4.4 - uTime * 1.9), 4.0);
+      float ripple = 0.62 + 0.25 * sin(rFloor * 3.4 - uTime * 1.35 + aPhase) + 0.55 * ringPulse;
       radiance *= ripple;
+      size *= 0.92 + 0.30 * ringPulse;
       alpha *= 1.0 - 0.86 * m;
     }
 
@@ -382,13 +424,17 @@ export const JEWEL_STAR_FRAG = /* glsl */ `
     float bokeh = exp(-d * d * 4.8) * 0.48;
     float outer = pow(max(0.0, 1.0 - d), 3.2) * 0.24;
 
-    // Subtle 4-point optical diffraction glint
-    float glintH = exp(-abs(uv.y) * 34.0) * exp(-abs(uv.x) * 6.5);
-    float glintV = exp(-abs(uv.x) * 34.0) * exp(-abs(uv.y) * 6.5);
-    float glint = (glintH + glintV) * 0.42 * vFlare * (1.0 - smoothstep(0.55, 1.0, d));
+    // Refined 8-point cinema diamond diffraction glint (primary cross + subtle 45-deg star)
+    float glintH = exp(-abs(uv.y) * 34.0) * exp(-abs(uv.x) * 5.8);
+    float glintV = exp(-abs(uv.x) * 34.0) * exp(-abs(uv.y) * 5.8);
+    vec2 diagUv = vec2(uv.x + uv.y, uv.x - uv.y) * 0.70710678;
+    float glintD1 = exp(-abs(diagUv.y) * 42.0) * exp(-abs(diagUv.x) * 8.5);
+    float glintD2 = exp(-abs(diagUv.x) * 42.0) * exp(-abs(diagUv.y) * 8.5);
+    float glint = ((glintH + glintV) * 0.52 + (glintD1 + glintD2) * 0.26)
+      * vFlare * (1.0 - smoothstep(0.52, 1.0, d));
 
     float intensity = core + bokeh + outer + glint;
-    float whiteMix = clamp(core * 0.38 + glint * 0.35, 0.0, 1.0);
+    float whiteMix = clamp(core * 0.42 + glint * 0.42, 0.0, 1.0);
     vec3 col = mix(vColor, vec3(1.0, 0.99, 0.96), whiteMix);
 
     gl_FragColor = vec4(col * vRadiance * intensity, intensity);
@@ -761,5 +807,95 @@ export const ORB_CORE_VERT = /* glsl */ `
     gl_Position = projectionMatrix * mvPosition;
     float pSize = aSize * (0.65 + 0.55 * vis) * pulse * uPixelRatio * (310.0 / max(-mvPosition.z, 0.5));
     gl_PointSize = clamp(pSize, 0.0, uMaxPointSize);
+  }
+`;
+
+export const FIREFLY_VERT = /* glsl */ `
+  attribute vec3 aColorA;
+  attribute vec3 aColorB;
+  attribute float aSize;
+  attribute float aSpeed;
+  attribute float aPhase;
+  attribute float aRadius;
+  attribute float aRadiance;
+
+  uniform float uTime;
+  uniform float uMorph;
+  uniform float uPaletteMix;
+  uniform float uPixelRatio;
+  uniform float uMinY;
+  uniform float uMaxY;
+  uniform float uMaxPointSize;
+
+  varying vec3 vColor;
+  varying float vRadiance;
+  varying float vAlpha;
+
+  void main() {
+    float span = uMaxY - uMinY;
+    float y = mod(position.y + uTime * aSpeed - uMinY, span) + uMinY;
+    float yNorm = clamp((y - uMinY) / max(span, 0.01), 0.0, 1.0);
+
+    // Gentle upward spiral orbit widening slightly in nebula mode
+    float angle = aPhase + uTime * (0.28 + 0.16 * sin(aPhase)) + yNorm * 2.4;
+    float r = aRadius * (1.0 - 0.32 * yNorm) * (1.0 + uMorph * 0.65)
+      + sin(uTime * 0.7 + aPhase * 2.0) * 0.28;
+
+    vec3 pos = vec3(cos(angle) * r, y, sin(angle) * r);
+
+    float edgeFade = smoothstep(0.0, 0.14, yNorm) * (1.0 - smoothstep(0.80, 1.0, yNorm));
+    float breath = 0.55 + 0.45 * sin(uTime * (1.6 + fract(aPhase) * 2.2) + aPhase * 5.0);
+
+    vColor = mix(aColorA, aColorB, uPaletteMix);
+    vRadiance = aRadiance * (0.8 + 0.55 * breath);
+    vAlpha = edgeFade * (0.45 + 0.55 * breath);
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    float pSize = aSize * (0.85 + 0.35 * breath) * uPixelRatio * (310.0 / max(-mvPosition.z, 0.5));
+    gl_PointSize = clamp(pSize, 1.2, uMaxPointSize);
+  }
+`;
+
+export const METEOR_VERT = /* glsl */ `
+  attribute vec3 aStart;
+  attribute vec3 aVelocity;
+  attribute float aTailT;
+  attribute float aCycleOffset;
+  attribute float aCyclePeriod;
+  attribute float aSize;
+
+  uniform float uTime;
+  uniform float uPaletteMix;
+  uniform float uPixelRatio;
+
+  varying vec3 vColor;
+  varying float vRadiance;
+  varying float vAlpha;
+
+  void main() {
+    float localT = mod(uTime + aCycleOffset, aCyclePeriod);
+    float activeDur = 1.35;
+    float progress = localT / activeDur;
+    float visible = step(localT, activeDur);
+
+    // Tapered trail lags slightly behind meteor head
+    float tPos = max(0.0, localT - aTailT * 0.24);
+    vec3 pos = aStart + aVelocity * tPos;
+
+    float headFade = smoothstep(0.0, 0.12, progress) * (1.0 - smoothstep(0.72, 1.0, progress));
+    float tailDecay = pow(1.0 - aTailT, 2.2);
+
+    vec3 colA = mix(vec3(1.0, 0.96, 0.86), vec3(0.95, 0.72, 0.42), aTailT);
+    vec3 colB = mix(vec3(0.94, 0.99, 1.0), vec3(0.45, 0.86, 1.0), aTailT);
+
+    vColor = mix(colA, colB, uPaletteMix);
+    vRadiance = mix(1.95, 0.55, aTailT);
+    vAlpha = visible * headFade * tailDecay;
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    float pSize = aSize * (1.0 - 0.68 * aTailT) * uPixelRatio * (310.0 / max(-mvPosition.z, 0.5));
+    gl_PointSize = clamp(pSize * visible, 0.0, 38.0);
   }
 `;

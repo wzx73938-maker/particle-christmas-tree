@@ -13,12 +13,14 @@ function resolvePublicPath(relativePath) {
 
 export const CONFIG = {
   particles: {
-    canopyCount: 18000,      // Main layered pine canopy + inner warm core + outer fairy dust
-    ribbonCount: 2600,       // 2 opposing spiral light ribbons (1,300 per strand)
-    ornamentCount: 260,      // Outer jewel ornaments
-    topStarCount: 900,       // 3D volumetric star atop the tree
-    snowCount: 1400,         // Depth-of-field falling snow
-    reflectionCount: 2200,   // Circular starlight reflection beneath the tree
+    canopyCount: 24000,      // Lush layered pine canopy + inner warm core + outer fairy dust
+    ribbonCount: 3600,       // 3 intertwined spiral light ribbons (1,200 per strand)
+    ornamentCount: 380,      // Outer jewel ornaments with 8-point cinema glints
+    topStarCount: 1350,      // Sculptural 3D volumetric star + axial light rays
+    snowCount: 1600,         // Depth-of-field falling snow
+    reflectionCount: 3200,   // Concentric starlight ripple reflection pedestal
+    fireflyCount: 650,       // Ascending golden/aurora spiral magic fireflies
+    meteorCount: 6,          // Periodic distant shooting stars across upper sky
   },
 
   tree: {
@@ -39,11 +41,11 @@ export const CONFIG = {
   },
 
   bloom: {
-    threshold: 0.65,
-    strength: 0.50,
-    radius: 0.58,
-    exposure: 1.0,
-    nebulaStrengthBoost: 0.12,
+    threshold: 0.58,
+    strength: 0.62,
+    radius: 0.68,
+    exposure: 1.06,
+    nebulaStrengthBoost: 0.14,
   },
 
   easing: {
@@ -111,8 +113,8 @@ export const CONFIG = {
       cardHeight: 2.04,
       revealStartMorph: 0.40,
       staggerStep: 0.055,
-      baseBrightness: 0.54,   // Linear RGB multiplier strictly < bloom.threshold (0.65)
-      focusBrightness: 0.63,  // Linear RGB multiplier on focused front card (< 0.65)
+      baseBrightness: 0.49,   // Linear RGB multiplier strictly < bloom.threshold (0.58)
+      focusBrightness: 0.56,  // Linear RGB multiplier on focused front card (< 0.58)
       focusScale: 1.18,
       focusPush: 0.68,
       orbitSpeed: 0.045,
@@ -163,15 +165,19 @@ export const CONFIG = {
       pineHighlight: '#7ba178',
       accentGold: '#f0c578',
       accentAmber: '#d99848',
-      ribbonA: '#ffdfa0',
-      ribbonB: '#f2be8f',
-      ornamentGold: '#ffd875',
-      ornamentRuby: '#e62448',
-      ornamentIce: '#63b8ff',
-      starCore: '#fffbf0',
-      starTip: '#ffd98a',
-      snow: '#e6eefc',
-      reflection: '#e8cf9a',
+      ribbonA: '#ffe5a8',
+      ribbonB: '#f7b99e',
+      ribbonC: '#fff3dc',
+      ornamentGold: '#ffd978',
+      ornamentRuby: '#ff2b55',
+      ornamentIce: '#68c4ff',
+      ornamentRose: '#ffb8d0',
+      starCore: '#fffcf2',
+      starTip: '#ffda82',
+      snow: '#eaf2ff',
+      reflection: '#f0d498',
+      fireflyA: '#ffe199',
+      fireflyB: '#ffbfa3',
       uiAccent: '#ecc88a',
       uiAccentSoft: 'rgba(236, 200, 138, 0.22)',
     },
@@ -187,15 +193,19 @@ export const CONFIG = {
       pineHighlight: '#74bdd2',
       accentGold: '#a9dfff',
       accentAmber: '#79e3cf',
-      ribbonA: '#9de3ff',
-      ribbonB: '#7ee8d4',
+      ribbonA: '#9be5ff',
+      ribbonB: '#6ff0d8',
+      ribbonC: '#c5d4ff',
       ornamentGold: '#9edbff',
-      ornamentRuby: '#eef7ff',
-      ornamentIce: '#6ce8d4',
+      ornamentRuby: '#f2f9ff',
+      ornamentIce: '#5cf2d8',
+      ornamentRose: '#b9b8ff',
       starCore: '#f6fcff',
       starTip: '#96d7ff',
       snow: '#d8eeff',
       reflection: '#8fd8f5',
+      fireflyA: '#9ce6ff',
+      fireflyB: '#74f5dc',
       uiAccent: '#9de3ff',
       uiAccentSoft: 'rgba(157, 227, 255, 0.22)',
     },
