@@ -376,6 +376,25 @@ export class EasterEggManager {
     return this.photoCards.length;
   }
 
+  pickPhotoCardAngle(ndc, camera) {
+    if (!this.photoGroup.visible || this.photoCards.length === 0) return null;
+    const meshes = this.photoCards
+      .filter((c) => c.mesh.visible && c.reveal > 0.25)
+      .map((c) => c.mesh);
+    if (meshes.length === 0) return null;
+
+    if (!this.pickRaycaster) {
+      this.pickRaycaster = new THREE.Raycaster();
+      this.pickWorldPos = new THREE.Vector3();
+    }
+    this.pickRaycaster.setFromCamera(ndc, camera);
+    const hits = this.pickRaycaster.intersectObjects(meshes, false);
+    if (hits.length === 0) return null;
+
+    hits[0].object.getWorldPosition(this.pickWorldPos);
+    return Math.atan2(this.pickWorldPos.x, this.pickWorldPos.z);
+  }
+
   #buildPresetPhotos() {
     this.loadGeneration += 1;
     this.#clearPhotoWall();

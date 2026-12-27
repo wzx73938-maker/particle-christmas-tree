@@ -2,6 +2,19 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   base: './',
+  build: {
+    chunkSizeWarningLimit: 700,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'three-addons', test: /node_modules[\\/]three[\\/]examples/ },
+            { name: 'three-core', test: /node_modules[\\/]three[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     host: true,

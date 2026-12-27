@@ -49,6 +49,7 @@ export class DiyStudio {
     this.sizeVal = document.getElementById('diy-size-val');
     this.snowToggle = document.getElementById('diy-snow');
     this.showerBtn = document.getElementById('diy-wish-shower');
+    this.snapshotBtn = document.getElementById('diy-snapshot');
     this.uploadPhotoBtn = document.getElementById('diy-upload-photo');
     this.resetPhotoBtn = document.getElementById('diy-reset-photo');
     this.shareBtn = document.getElementById('diy-share-link');
@@ -123,6 +124,10 @@ export class DiyStudio {
 
     this.showerBtn?.addEventListener('click', () => {
       this.callbacks.onWishShower?.();
+    });
+
+    this.snapshotBtn?.addEventListener('click', () => {
+      this.callbacks.onCaptureSnapshot?.();
     });
 
     this.uploadPhotoBtn?.addEventListener('click', () => {

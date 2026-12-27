@@ -38,7 +38,8 @@ function getViewportSize() {
   };
 }
 
-const getPixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+let adaptiveDprCap = 2;
+const getPixelRatio = () => Math.min(window.devicePixelRatio || 1, adaptiveDprCap);
 
 let renderer = null;
 try {
@@ -322,6 +323,7 @@ if (renderer) {
       easterEgg.resetDefaultPhotos();
       if (!silent) ui.flashNoticeStatus('已恢复默认星空相册');
     },
+    onCaptureSnapshot: () => capturePostcardSnapshot(),
     onNotify: (msg, ms) => ui.flashNoticeStatus(msg, ms),
   });
 
@@ -349,6 +351,36 @@ if (renderer) {
     isContextLost = false;
     handleResize();
     ui.setCameraMode(handTracker.mode === 'camera' ? 'camera' : 'fallback');
+  });
+
+  // Click a floating photo card in Nebula mode to smoothly orbit-focus it
+  let clickDownX = 0;
+  let clickDownY = 0;
+  let clickDownTime = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    clickDownX = e.clientX;
+    clickDownY = e.clientY;
+    clickDownTime = performance.now();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (currentMorph < 0.45) return;
+    if (performance.now() - clickDownTime > 280) return;
+    if (Math.hypot(e.clientX - clickDownX, e.clientY - clickDownY) > 7) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    wishNdc.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -(((e.clientY - rect.top) / rect.height) * 2 - 1)
+    );
+    const angle = easterEgg.pickPhotoCardAngle(wishNdc, camera);
+    if (angle !== null) {
+      // Shortest angular delta toward clicked photo card
+      const cur = cameraRig.targetAzimuth;
+      let diff = ((angle - cur + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      cameraRig.targetAzimuth = cur + diff;
+      cameraRig.baseAzimuth = cameraRig.targetAzimuth;
+    }
   });
 
   // Double-click anywhere on the canvas to release a Wish Lantern + Willow Firework at that 3D point
@@ -389,6 +421,8 @@ if (renderer) {
       toggleAudio();
     } else if (e.code === 'KeyD') {
       diyStudio.toggle();
+    } else if (e.code === 'KeyS') {
+      capturePostcardSnapshot();
     } else if (e.code === 'KeyH') {
       ui.toggleCameraCollapsed();
     }
@@ -424,12 +458,66 @@ if (renderer) {
     ro.observe(document.documentElement);
   }
 
-  // Frame Loop with clamped dt & telemetry
+  // Frame Loop with clamped dt, adaptive quality guard & synchronous HD postcard snapshot
   let lastFrameTime = performance.now();
   let elapsed = 0;
   let frameCount = 0;
   let fpsAccum = 0;
   let measuredFps = 60;
+  let lowFpsStreak = 0;
+  let pendingSnapshotResolve = null;
+
+  function capturePostcardSnapshot(download = true) {
+    return new Promise((resolve) => {
+      pendingSnapshotResolve = { resolve, download };
+    });
+  }
+
+  function flushPostcardSnapshot() {
+    if (!pendingSnapshotResolve) return;
+    const { resolve, download } = pendingSnapshotResolve;
+    pendingSnapshotResolve = null;
+
+    try {
+      const w = canvas.width;
+      const h = canvas.height;
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.drawImage(canvas, 0, 0, w, h);
+
+      // Subtle cinema bottom-right postcard signature
+      const diy = diyStudio.getState();
+      const sig = [diy.line1, diy.line2].filter(Boolean).join(' · ') || 'Merry Christmas · 2026';
+      const pad = Math.round(Math.min(w, h) * 0.036);
+      const fontSize = Math.max(16, Math.round(Math.min(w, h) * 0.022));
+      ctx.save();
+      ctx.font = `500 ${fontSize}px Georgia, "Songti SC", "STSong", serif`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = 'rgba(255, 244, 224, 0.86)';
+      ctx.fillText(sig, w - pad, h - pad);
+      ctx.restore();
+
+      const dataUrl = out.toDataURL('image/png');
+      if (download) {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `starlight-christmas-tree-${Date.now()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        ui.flashNoticeStatus('高清电影级星光贺卡已保存 📸', 2400);
+      }
+      resolve({ ok: true, width: w, height: h, bytes: dataUrl.length });
+    } catch (err) {
+      ui.flashNoticeStatus('保存贺卡失败，请重试', 2200);
+      resolve({ ok: false, error: String(err) });
+    }
+  }
 
   function animate(now = performance.now()) {
     requestAnimationFrame(animate);
@@ -444,6 +532,18 @@ if (renderer) {
       measuredFps = Math.round(frameCount / fpsAccum);
       frameCount = 0;
       fpsAccum = 0;
+
+      // Adaptive DPR guard: protect weak/mobile GPUs from sustained sub-38 FPS
+      if (measuredFps < 38 && adaptiveDprCap > 1.0 && !document.hidden) {
+        lowFpsStreak += 1;
+        if (lowFpsStreak >= 3) {
+          adaptiveDprCap = adaptiveDprCap > 1.3 ? 1.25 : 1.0;
+          lowFpsStreak = 0;
+          handleResize();
+        }
+      } else {
+        lowFpsStreak = 0;
+      }
     }
 
     const handState = handTracker.update();
@@ -506,6 +606,10 @@ if (renderer) {
     } else {
       renderer.render(scene, camera);
     }
+
+    if (pendingSnapshotResolve) {
+      flushPostcardSnapshot();
+    }
   }
 
   // Expose diagnostics & control hook for verification
@@ -534,6 +638,7 @@ if (renderer) {
     applyDiyTheme: (theme) => diyStudio.applyTheme(theme),
     getDiyShareUrl: () => diyStudio.buildShareUrl(),
     getDiyState: () => diyStudio.getState(),
+    captureSnapshot: (download = false) => capturePostcardSnapshot(download),
     getState: () => ({
       targetMorph,
       currentMorph,
