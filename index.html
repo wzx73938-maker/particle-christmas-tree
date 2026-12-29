@@ -102,6 +102,10 @@
             <div class="diy-slider-head"><span>星芒大小</span><span id="diy-size-val" class="diy-value">100%</span></div>
             <input id="diy-size" class="diy-range" type="range" min="0.65" max="1.45" step="0.05" value="1.00" />
           </div>
+          <div class="diy-slider-row">
+            <div class="diy-slider-head"><span>星树螺旋韵律</span><span id="diy-twist-val" class="diy-value">0.00</span></div>
+            <input id="diy-twist" class="diy-range" type="range" min="0" max="2.4" step="0.05" value="0" />
+          </div>
           <label class="diy-toggle-row">
             <span>景深飘雪氛围</span>
             <input id="diy-snow" type="checkbox" checked />
@@ -110,7 +114,7 @@
 
         <section class="diy-section">
           <div class="diy-label-row">
-            <span class="diy-label">星云相册与互动庆典</span>
+            <span class="diy-label">相册、庆典与影院模式</span>
           </div>
           <div class="diy-btn-grid">
             <button id="diy-upload-photo" class="diy-btn" type="button">上传照片</button>
@@ -120,6 +124,10 @@
             <button id="diy-wish-shower" class="diy-btn diy-btn-festive" type="button">✨ 天灯庆典</button>
             <button id="diy-snapshot" class="diy-btn" type="button">📸 保存高清贺卡</button>
           </div>
+          <div class="diy-btn-grid">
+            <button id="diy-tour-btn" class="diy-btn" type="button">🎬 电影巡游</button>
+            <button id="diy-zen-btn" class="diy-btn" type="button">🌙 纯净影院</button>
+          </div>
         </section>
       </div>
 
@@ -128,6 +136,16 @@
         <button id="diy-reset-all" class="diy-btn diy-btn-ghost" type="button">重置</button>
       </div>
     </aside>
+
+    <!-- Subtle floating exit pill visible only in Zen (Cinema) mode -->
+    <button
+      id="zen-exit-btn"
+      class="glass-pill zen-exit-btn ui-interactive"
+      type="button"
+      title="退出纯净影院模式 (Z / Esc)"
+    >
+      退出纯净影院 · Z
+    </button>
 
     <!-- Bottom-left minimal status bar -->
     <div id="status-pill" class="glass-pill bottom-left ui-interactive" role="status" aria-live="polite">

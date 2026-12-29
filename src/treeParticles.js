@@ -135,10 +135,12 @@ export class TreeParticleSystem {
       uSizeScale: { value: 1.0 },
       uCustomTint: { value: new THREE.Color('#f3cf8a') },
       uTintMix: { value: 0.0 },
+      uSpiralTwist: { value: 0.0 },
     };
 
     this.targetTintColor = new THREE.Color('#f3cf8a');
     this.targetTintMix = 0.0;
+    this.targetSpiralTwist = 0.0;
     this.snowPoints = null;
 
     this.#buildCanopyLayer();
@@ -189,6 +191,7 @@ export class TreeParticleSystem {
         uSizeScale: this.sharedUniforms.uSizeScale,
         uCustomTint: this.sharedUniforms.uCustomTint,
         uTintMix: this.sharedUniforms.uTintMix,
+        uSpiralTwist: this.sharedUniforms.uSpiralTwist,
         ...this.pointerUniforms,
         ...this.orbUniforms,
         ...this.waveUniforms,
@@ -879,7 +882,7 @@ export class TreeParticleSystem {
     this.sharedUniforms.uPixelRatio.value = pixelRatio;
   }
 
-  setDiyVisuals({ sizeScale, customTintHex, tintMix, showSnow } = {}) {
+  setDiyVisuals({ sizeScale, customTintHex, tintMix, showSnow, spiralTwist } = {}) {
     if (typeof sizeScale === 'number') {
       this.sharedUniforms.uSizeScale.value = Math.min(1.5, Math.max(0.6, sizeScale));
     }
@@ -892,15 +895,20 @@ export class TreeParticleSystem {
     if (typeof showSnow === 'boolean' && this.snowPoints) {
       this.snowPoints.visible = showSnow;
     }
+    if (typeof spiralTwist === 'number') {
+      this.targetSpiralTwist = Math.min(2.6, Math.max(0, spiralTwist));
+    }
   }
 
   update(elapsed, morphValue, paletteMix, dt = 0.016) {
     this.sharedUniforms.uTime.value = elapsed;
     this.sharedUniforms.uMorph.value = morphValue;
     this.sharedUniforms.uPaletteMix.value = paletteMix;
-    const tintAlpha = 1 - Math.exp(-5.0 * dt);
-    this.sharedUniforms.uCustomTint.value.lerp(this.targetTintColor, tintAlpha);
-    this.sharedUniforms.uTintMix.value += (this.targetTintMix - this.sharedUniforms.uTintMix.value) * tintAlpha;
+    const smoothAlpha = 1 - Math.exp(-5.0 * dt);
+    this.sharedUniforms.uCustomTint.value.lerp(this.targetTintColor, smoothAlpha);
+    this.sharedUniforms.uTintMix.value += (this.targetTintMix - this.sharedUniforms.uTintMix.value) * smoothAlpha;
+    this.sharedUniforms.uSpiralTwist.value +=
+      (this.targetSpiralTwist - this.sharedUniforms.uSpiralTwist.value) * smoothAlpha;
   }
 
   dispose() {

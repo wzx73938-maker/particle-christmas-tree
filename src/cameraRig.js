@@ -36,6 +36,11 @@ export class CameraRig {
     this.velPolar = 0;
     this.wasHandTracking = false;
 
+    // Cinema Auto-Tour state
+    this.cinemaTour = false;
+    this.tourTime = 0;
+    this.tourBaseDistance = initDist;
+
     this.#bindEvents();
     this.#applyToCamera();
   }
@@ -132,6 +137,13 @@ export class CameraRig {
     return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
   }
 
+  setCinemaTour(active) {
+    this.cinemaTour = Boolean(active);
+    if (this.cinemaTour) {
+      this.tourTime = 0;
+    }
+  }
+
   update(dt, handState) {
     const hasHand = Boolean(handState?.hasHand);
     const lockHandOrbit =
@@ -183,6 +195,19 @@ export class CameraRig {
         const decay = Math.exp(-5.0 * dt);
         this.velAzimuth *= decay;
         this.velPolar *= decay;
+      } else if (this.cinemaTour) {
+        // Cinema Auto-Tour: graceful undulating orbit, polar glide & dolly breathing
+        this.tourTime += dt;
+        const cycle = (this.tourTime % 24.0) / 24.0;
+        const rad = cycle * Math.PI * 2;
+        this.targetAzimuth += (0.22 + 0.06 * Math.sin(rad)) * dt;
+        this.targetPolar = clamp(
+          CONFIG.camera.defaultPolar - 0.14 * Math.sin(rad * 1.0) + 0.06 * Math.cos(rad * 2.0),
+          CONFIG.camera.minPolar,
+          CONFIG.camera.maxPolar
+        );
+        const dolly = this.tourBaseDistance * (0.88 + 0.16 * Math.sin(rad - 0.7));
+        this.targetDistance = clamp(dolly, CONFIG.camera.minDistance + 1.2, CONFIG.camera.maxDistance - 0.8);
       } else {
         // Gentle cinematic showcase rotation when idle
         this.targetAzimuth += CONFIG.easing.idleRotateSpeed * dt;

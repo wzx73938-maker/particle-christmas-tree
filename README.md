@@ -1,26 +1,30 @@
 # 星光圣诞树 · 3D Particle Gesture-Interactive Christmas Tree
 
-基于 **Three.js + 自定义 GLSL Shader + MediaPipe HandLandmarker** 打造的实时 3D 粒子手势交互圣诞树。支持在圣诞树与星云两种形态间平滑变形，内置双主题配色、本地照片上传星云墙、魔法棒拖尾与引力光球等交互彩蛋，无摄像头也可通过鼠标与键盘完整体验。
+基于 **Three.js + 自定义 GLSL Shader + MediaPipe HandLandmarker + Web Audio API** 打造的电影级 3D 粒子手势交互圣诞树。支持圣诞树与星云丝滑变形、流动极光天幕、三股流光丝带、八芒星芒、上升萤火与流星雨、星愿天灯烟花、水晶八音盒律动、双手引力奇点球，以及可生成专属分享链接的 **星光 DIY 定制工坊**。
 
-> An interactive 3D particle Christmas tree built with Three.js, custom GLSL shaders, and MediaPipe hand tracking. Smoothly morphs between a tree and a nebula photo wall with dual color palettes, magic wand trails, and gravity orb physics. Works seamlessly with mouse/keyboard or webcam hand gestures.
+> A cinema-grade interactive 3D particle Christmas tree built with Three.js, custom GLSL shaders, MediaPipe two-hand tracking, and procedural Web Audio. Includes aurora sky curtains, 3-strand ribbons, 8-point diamond glints, wish lanterns & willow fireworks, a procedural celesta music box, a live DIY Studio with shareable URLs, Cinema Auto-Tour, and HD postcard export.
 
 ---
 
 ## 核心特性
 
-- **实时 3D 粒子圣诞树 & 星云形态变形**：自定义顶点/片元着色器，呈现细腻的辉光闪烁、景深与层次感，支持圣诞树 ↔ 星云自由切换。
-- **MediaPipe 实时手势交互**（按需启用摄像头，本地浏览器端推理，画面不上传）：
-  - 手势驱动视角与圣诞树/星云形态切换。
-  - 可随时展开/收起右下角迷你摄像头骨架预览窗口。
-- **双主题配色**：
-  - `经典香槟金`（Classic Champagne Gold）
-  - `极光冰雪蓝`（Aurora Ice Blue）
-- **星云彩蛋系统**：
-  - 支持四种模式循环切换：`混合` / `照片` / `文字` / `关闭`。
-  - 支持上传本地照片（可多选，仅保存在当前浏览器内存中）打造专属星云照片墙。
-- **趣味交互道具**：
-  - **魔法棒（`magicWand.js`）**：跟随光标或手势绘出星尘粒子轨迹。
-  - **引力光球（`gravityOrb.js`）**：按住 `G` 键召唤引力光球，吸引并扰动周围粒子。
+- **电影级多层粒子架构（35,000+ GPU 粒子）**：
+  - 24,000 粒子斐波那契螺旋树冠、3 股交织流光丝带、380 颗八芒钻石星芒宝石、1,350 粒子立体树顶星与轴向光束、3,200 粒子同心涟漪倒影底座、1,600 景深飘雪、650 上升螺旋萤火与 6 组深空流星雨。
+  - 实时流动的极光天幕（`BACKGROUND_FRAG`）与 `UnrealBloomPass` 电影级辉光，配合自适应 DPR 帧率保护。
+- **双手 MediaPipe 手势交互**（浏览器本地推理，画面不上传）：
+  - **握拳 / 张开手掌**：圣诞树 ↔ 璀璨三旋臂星云丝滑变形。
+  - **掌心移动 / 双指捏合**：惯性环绕视角 / 平滑缩放景深。
+  - **单指指向（指尖魔杖）**：GPU 排斥与旋涡微扰拨动星尘 + 流光拖尾。
+  - **双手汇聚（引力奇点球）**：双手间形成高速旋转的微型星系球体，张开即触发烟花冲击波。
+  - **✌️ 剪刀手许愿**：即时放飞 3D 粒子星愿天灯与双层柳叶星尘烟花。
+- **星光 DIY 定制工坊 & 专属链接分享**：
+  - 4 套大师配色（香槟金 / 极光蓝 / 绯樱粉 / 星辰紫）+ 自由主色染韵。
+  - 实时自定义中/英文 3D 粒子祝福语、梦幻辉光、星树自转、星芒大小、螺旋韵律与飘雪开关（自动本地记忆）。
+  - 一键生成 **专属 DIY 分享链接**（URL 参数还原），以及一键导出 **高清电影级签名贺卡 PNG**。
+- **沉浸式氛围体验**：
+  - 零外部音频依赖的 **水晶八音盒（Celesta）**，实时驱动整棵树随旋律脉动。
+  - **星云照片墙**支持多选上传本地照片、防 Bloom 过曝保护与点击任意卡片居中聚焦。
+  - **电影运镜巡游模式（Cinema Tour）** 与 **纯净影院模式（Zen Mode）**，适合大屏展示与录屏。
 
 ---
 
@@ -29,12 +33,18 @@
 | 按键 / 操作 | 功能 |
 | --- | --- |
 | 鼠标拖拽 / 滚轮 | 旋转视角 / 缩放距离 |
+| 双击画布 / `W` | 放飞 **3D 星愿天灯 + 柳叶星尘烟花** |
 | `Space` | 切换 **圣诞树 / 星云** 形态 |
-| `C` | 切换配色主题（经典香槟金 / 极光冰雪蓝） |
+| `D` | 打开 / 收起 **星光 DIY 定制工坊** |
+| `C` | 切换基础配色主题（香槟金 / 极光蓝） |
 | `E` | 切换星云彩蛋模式（混合 / 照片 / 文字 / 关闭） |
+| `M` | 开启 / 静音 **水晶八音盒与星光律动** |
+| `S` | 一键保存 **高清电影级签名贺卡 PNG** |
+| `T` | 开启 / 关闭 **电影运镜巡游模式** |
+| `Z` / `Esc` | 开启 / 退出 **纯净影院模式**（隐藏全部 UI） |
 | `H` | 展开 / 收起摄像头手势预览并启用手势 |
-| 按住 `G` | 激活引力光球（Gravity Orb） |
-| 左下角照片图标 | 上传本地照片到星云照片墙（支持多选） |
+| 按住 `G` | 激活 **引力奇点球**（松开绽放复原） |
+| 星云态单击照片 | 平滑旋转并居中聚焦该照片卡片 |
 
 ---
 
@@ -45,7 +55,7 @@
 - [Node.js](https://nodejs.org/) 18+（推荐 20 LTS 或 22 LTS）
 - 支持 WebGL 2 的现代浏览器（Chrome / Edge / Safari / Firefox）
 
-> **注意**：请勿直接双击打开 `index.html`（`file://` 协议下 ES Module 与摄像头权限无法工作），必须通过本地 HTTP 服务启动。
+> **注意**：请勿直接双击打开 `index.html`（`file://` 协议下 ES Module 与摄像头权限无法工作），必须通过本地 HTTP 服务启动（Windows 用户可直接双击 `启动星光圣诞树.bat`）。
 
 ### 安装与运行
 
@@ -67,39 +77,30 @@ npm run preview
 
 ---
 
-## 在线部署
-
-项目已内置完整的静态部署配置：
-
-- **GitHub Pages**：已配置 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)，推送至 `main` 分支后在仓库 **Settings → Pages → Source** 选择 **GitHub Actions** 即可自动构建发布。
-- **Netlify**：已包含 [`netlify.toml`](netlify.toml)，直接导入仓库即可自动部署。
-
-> 提示：浏览器摄像头手势功能需要 **HTTPS** 或 **`http://localhost`** 环境。
-
----
-
 ## 项目结构
 
 ```text
 particle-christmas-tree/
 ├── .github/workflows/deploy.yml   # GitHub Pages 自动部署流水线
-├── index.html                     # 页面入口与 UI 骨架
+├── index.html                     # 页面入口、毛玻璃 HUD 与 DIY 定制工坊
 ├── netlify.toml                   # Netlify 部署配置
 ├── package.json                   # 依赖与脚本
-├── vite.config.js                 # Vite 开发/预览配置
-├── public/                        # 静态资源
+├── vite.config.js                 # Vite 拆包构建与开发/预览配置
 └── src/
-    ├── main.js                    # 主渲染循环、事件绑定与模块编排
-    ├── config.js                  # 粒子参数、手势平滑与双配色主题配置
-    ├── shaders.js                 # 自定义 GLSL 顶点/片元着色器
-    ├── treeParticles.js           # 圣诞树与星云粒子系统
-    ├── cameraRig.js               # 镜头阻尼与轨道控制
-    ├── handTracker.js             # MediaPipe 手势识别与平滑
-    ├── easterEgg.js               # 星云照片墙与文字彩蛋
-    ├── magicWand.js               # 魔法棒粒子拖尾效果
-    ├── gravityOrb.js              # 引力光球交互（按住 G）
-    ├── ui.js                      # 极简毛玻璃 UI 控件
-    └── style.css                  # 界面样式
+    ├── main.js                    # 主渲染循环、自适应帧率、贺卡导出与模块编排
+    ├── config.js                  # 粒子密度、辉光、DIY 预设与音频/许愿参数配置
+    ├── shaders.js                 # 自定义 GLSL 着色器（极光天幕、八芒星芒、萤火、流星等）
+    ├── treeParticles.js           # 多层圣诞树与星云粒子系统
+    ├── diyStudio.js               # DIY 定制工坊、本地记忆与 URL 专属链接编解码
+    ├── wishSystem.js              # 3D 粒子星愿天灯、柳叶烟花与星辉扫描光波
+    ├── soundscape.js              # 纯 Web Audio 水晶八音盒与声波脉冲引擎
+    ├── easterEgg.js               # 星云 3D 粒子祝福文字与悬浮照片墙
+    ├── magicWand.js               # 指尖魔杖粒子微扰与流光拖尾
+    ├── gravityOrb.js              # 双手 / KeyG 引力奇点球与冲击波
+    ├── cameraRig.js               # 轨道惯性、竖屏自适应构图与电影巡游运镜
+    ├── handTracker.js             # MediaPipe 双手手势追踪与防抖滤波
+    ├── ui.js                      # 极简毛玻璃状态栏控制器
+    └── style.css                  # 桌面与移动端响应式毛玻璃样式
 ```
 
 ---

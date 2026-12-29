@@ -1,5 +1,7 @@
 import { CONFIG } from './config.js';
 
+const STORAGE_KEY = 'starlight_christmas_tree_diy_v1';
+
 function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v));
 }
@@ -22,11 +24,13 @@ export class DiyStudio {
       bloomStrength: CONFIG.bloom.strength,
       spinSpeed: CONFIG.easing.idleRotateSpeed,
       sizeScale: 1.0,
+      spiralTwist: 0.0,
       showSnow: true,
     };
 
     this.#cacheDom();
     this.#bindEvents();
+    this.#loadFromStorage();
     this.#loadFromUrl();
     this.#syncDom();
   }
@@ -47,9 +51,13 @@ export class DiyStudio {
     this.spinVal = document.getElementById('diy-spin-val');
     this.sizeRange = document.getElementById('diy-size');
     this.sizeVal = document.getElementById('diy-size-val');
+    this.twistRange = document.getElementById('diy-twist');
+    this.twistVal = document.getElementById('diy-twist-val');
     this.snowToggle = document.getElementById('diy-snow');
     this.showerBtn = document.getElementById('diy-wish-shower');
     this.snapshotBtn = document.getElementById('diy-snapshot');
+    this.tourBtn = document.getElementById('diy-tour-btn');
+    this.zenBtn = document.getElementById('diy-zen-btn');
     this.uploadPhotoBtn = document.getElementById('diy-upload-photo');
     this.resetPhotoBtn = document.getElementById('diy-reset-photo');
     this.shareBtn = document.getElementById('diy-share-link');
@@ -75,6 +83,7 @@ export class DiyStudio {
       this.state.tintMix = 0.78;
       this.#syncDom();
       this.#emitVisuals();
+      this.#saveToStorage();
       this.callbacks.onAccentChange?.(hex, '自定义色');
     });
 
@@ -85,6 +94,7 @@ export class DiyStudio {
       if (lines.length === 0) return;
       this.state.line1 = l1;
       this.state.line2 = l2;
+      this.#saveToStorage();
       this.callbacks.onUpdateText?.(lines, true);
     };
 
@@ -103,23 +113,34 @@ export class DiyStudio {
       this.state.bloomStrength = clamp(parseFloat(e.target.value) || 0.62, 0.2, 1.15);
       this.#syncDom();
       this.#emitVisuals();
+      this.#saveToStorage();
     });
 
     this.spinRange?.addEventListener('input', (e) => {
       this.state.spinSpeed = clamp(parseFloat(e.target.value) || 0, 0, 0.50);
       this.#syncDom();
       this.#emitVisuals();
+      this.#saveToStorage();
     });
 
     this.sizeRange?.addEventListener('input', (e) => {
       this.state.sizeScale = clamp(parseFloat(e.target.value) || 1.0, 0.65, 1.45);
       this.#syncDom();
       this.#emitVisuals();
+      this.#saveToStorage();
+    });
+
+    this.twistRange?.addEventListener('input', (e) => {
+      this.state.spiralTwist = clamp(parseFloat(e.target.value) || 0, 0, 2.4);
+      this.#syncDom();
+      this.#emitVisuals();
+      this.#saveToStorage();
     });
 
     this.snowToggle?.addEventListener('change', (e) => {
       this.state.showSnow = Boolean(e.target.checked);
       this.#emitVisuals();
+      this.#saveToStorage();
     });
 
     this.showerBtn?.addEventListener('click', () => {
@@ -128,6 +149,14 @@ export class DiyStudio {
 
     this.snapshotBtn?.addEventListener('click', () => {
       this.callbacks.onCaptureSnapshot?.();
+    });
+
+    this.tourBtn?.addEventListener('click', () => {
+      this.callbacks.onToggleTour?.();
+    });
+
+    this.zenBtn?.addEventListener('click', () => {
+      this.callbacks.onToggleZen?.();
     });
 
     this.uploadPhotoBtn?.addEventListener('click', () => {
@@ -145,6 +174,37 @@ export class DiyStudio {
     this.resetBtn?.addEventListener('click', () => {
       this.resetDefaults();
     });
+  }
+
+  #saveToStorage() {
+    try {
+      window.localStorage?.setItem(STORAGE_KEY, JSON.stringify(this.state));
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }
+
+  #loadFromStorage() {
+    try {
+      const raw = window.localStorage?.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return;
+      if (saved.theme && (CONFIG.DIY_THEMES[saved.theme] || saved.theme === 'custom')) {
+        this.state.theme = saved.theme;
+      }
+      if (isValidHex(saved.tintHex)) this.state.tintHex = saved.tintHex;
+      if (typeof saved.tintMix === 'number') this.state.tintMix = clamp(saved.tintMix, 0, 1);
+      if (typeof saved.line1 === 'string') this.state.line1 = saved.line1.slice(0, 28);
+      if (typeof saved.line2 === 'string') this.state.line2 = saved.line2.slice(0, 28);
+      if (typeof saved.bloomStrength === 'number') this.state.bloomStrength = clamp(saved.bloomStrength, 0.2, 1.15);
+      if (typeof saved.spinSpeed === 'number') this.state.spinSpeed = clamp(saved.spinSpeed, 0, 0.50);
+      if (typeof saved.sizeScale === 'number') this.state.sizeScale = clamp(saved.sizeScale, 0.65, 1.45);
+      if (typeof saved.spiralTwist === 'number') this.state.spiralTwist = clamp(saved.spiralTwist, 0, 2.4);
+      if (typeof saved.showSnow === 'boolean') this.state.showSnow = saved.showSnow;
+    } catch {
+      // Ignore corrupted local storage
+    }
   }
 
   #loadFromUrl() {
@@ -185,6 +245,9 @@ export class DiyStudio {
     const size = parseFloat(params.get('size'));
     if (Number.isFinite(size)) this.state.sizeScale = clamp(size, 0.65, 1.45);
 
+    const twist = parseFloat(params.get('twist'));
+    if (Number.isFinite(twist)) this.state.spiralTwist = clamp(twist, 0, 2.4);
+
     const snow = params.get('snow');
     if (snow === '0' || snow === 'false') this.state.showSnow = false;
   }
@@ -215,6 +278,7 @@ export class DiyStudio {
     this.callbacks.onBasePalette?.(preset.basePalette);
     this.#syncDom();
     this.#emitVisuals();
+    this.#saveToStorage();
     this.callbacks.onAccentChange?.(preset.swatch, preset.tintMix > 0 ? preset.label : null);
     this.callbacks.onNotify?.(`已切换主题 · ${preset.label}`);
   }
@@ -240,8 +304,14 @@ export class DiyStudio {
       bloomStrength: CONFIG.bloom.strength,
       spinSpeed: CONFIG.easing.idleRotateSpeed,
       sizeScale: 1.0,
+      spiralTwist: 0.0,
       showSnow: true,
     };
+    try {
+      window.localStorage?.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
     this.callbacks.onBasePalette?.('champagne');
     this.callbacks.onUpdateText?.(['Merry Christmas', '2026'], false);
     this.callbacks.onResetPhotos?.(true);
@@ -274,6 +344,9 @@ export class DiyStudio {
     }
     if (Math.abs(this.state.sizeScale - 1.0) > 0.02) {
       p.set('size', this.state.sizeScale.toFixed(2));
+    }
+    if (this.state.spiralTwist > 0.02) {
+      p.set('twist', this.state.spiralTwist.toFixed(2));
     }
     if (!this.state.showSnow) {
       p.set('snow', '0');
@@ -310,6 +383,13 @@ export class DiyStudio {
     this.setOpen(!this.isOpen);
   }
 
+  setTourActive(active) {
+    this.tourBtn?.classList.toggle('is-active', Boolean(active));
+    if (this.tourBtn) {
+      this.tourBtn.textContent = active ? '🎬 停止巡游' : '🎬 电影巡游';
+    }
+  }
+
   #syncDom() {
     this.themeBtns.forEach((btn) => {
       const k = btn.getAttribute('data-diy-theme');
@@ -329,6 +409,8 @@ export class DiyStudio {
     if (this.spinVal) this.spinVal.textContent = `${this.state.spinSpeed.toFixed(2)}×`;
     if (this.sizeRange) this.sizeRange.value = String(this.state.sizeScale);
     if (this.sizeVal) this.sizeVal.textContent = `${Math.round(this.state.sizeScale * 100)}%`;
+    if (this.twistRange) this.twistRange.value = String(this.state.spiralTwist);
+    if (this.twistVal) this.twistVal.textContent = this.state.spiralTwist.toFixed(2);
     if (this.snowToggle) this.snowToggle.checked = this.state.showSnow;
   }
 
@@ -337,6 +419,7 @@ export class DiyStudio {
       bloomStrength: this.state.bloomStrength,
       spinSpeed: this.state.spinSpeed,
       sizeScale: this.state.sizeScale,
+      spiralTwist: this.state.spiralTwist,
       customTintHex: this.state.tintHex,
       tintMix: this.state.tintMix,
       showSnow: this.state.showSnow,

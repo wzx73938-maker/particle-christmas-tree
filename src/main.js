@@ -272,6 +272,34 @@ if (renderer) {
   handTracker = new HandTracker(ui.videoEl, ui.overlayCanvas);
 
   const wishShowerTimers = [];
+  let cinemaTourActive = false;
+  let cinemaTourElapsed = 0;
+  let cinemaTourPhase = 0;
+  let zenModeActive = false;
+
+  const zenExitBtn = document.getElementById('zen-exit-btn');
+
+  function setZenMode(active) {
+    zenModeActive = Boolean(active);
+    document.body.classList.toggle('is-zen', zenModeActive);
+    if (zenModeActive) {
+      diyStudio?.setOpen(false);
+    }
+  }
+
+  function setCinemaTour(active) {
+    cinemaTourActive = Boolean(active);
+    cinemaTourElapsed = 0;
+    cinemaTourPhase = 0;
+    cameraRig.setCinemaTour(cinemaTourActive);
+    diyStudio?.setTourActive(cinemaTourActive);
+    ui.flashNoticeStatus(
+      cinemaTourActive ? '🎬 电影巡游已开启 · 自动运镜与星云绽放' : '已退出电影巡游模式',
+      2200
+    );
+  }
+
+  zenExitBtn?.addEventListener('click', () => setZenMode(false));
 
   diyStudio = new DiyStudio({
     onBasePalette: (palKey) => setPalette(palKey, true),
@@ -281,10 +309,10 @@ if (renderer) {
       handTracker.setAccentColor(hex);
       if (label) ui.setPaletteLabel(label);
     },
-    onVisualChange: ({ bloomStrength, spinSpeed, sizeScale, customTintHex, tintMix, showSnow }) => {
+    onVisualChange: ({ bloomStrength, spinSpeed, sizeScale, spiralTwist, customTintHex, tintMix, showSnow }) => {
       diyBloomBase = bloomStrength;
       CONFIG.easing.idleRotateSpeed = spinSpeed;
-      treeParticles.setDiyVisuals({ sizeScale, customTintHex, tintMix, showSnow });
+      treeParticles.setDiyVisuals({ sizeScale, spiralTwist, customTintHex, tintMix, showSnow });
     },
     onUpdateText: (lines, previewNebula) => {
       easterEgg.setBlessingText(lines);
@@ -324,6 +352,8 @@ if (renderer) {
       if (!silent) ui.flashNoticeStatus('已恢复默认星空相册');
     },
     onCaptureSnapshot: () => capturePostcardSnapshot(),
+    onToggleTour: () => setCinemaTour(!cinemaTourActive),
+    onToggleZen: () => setZenMode(!zenModeActive),
     onNotify: (msg, ms) => ui.flashNoticeStatus(msg, ms),
   });
 
@@ -423,6 +453,12 @@ if (renderer) {
       diyStudio.toggle();
     } else if (e.code === 'KeyS') {
       capturePostcardSnapshot();
+    } else if (e.code === 'KeyT') {
+      setCinemaTour(!cinemaTourActive);
+    } else if (e.code === 'KeyZ') {
+      setZenMode(!zenModeActive);
+    } else if (e.code === 'Escape' && zenModeActive) {
+      setZenMode(false);
     } else if (e.code === 'KeyH') {
       ui.toggleCameraCollapsed();
     }
@@ -561,6 +597,25 @@ if (renderer) {
       triggerWish();
     }
 
+    // Cinema Auto-Tour choreography: wave -> nebula bloom -> wish lantern -> tree gather
+    if (cinemaTourActive) {
+      cinemaTourElapsed += dt;
+      const tCycle = cinemaTourElapsed % 24.0;
+      const phase = tCycle < 7.5 ? 0 : tCycle < 10.0 ? 1 : tCycle < 18.0 ? 2 : 3;
+      if (phase !== cinemaTourPhase) {
+        cinemaTourPhase = phase;
+        if (phase === 1) {
+          wishSystem.triggerHarmonicWave();
+        } else if (phase === 2) {
+          setMorph(1);
+          wishSystem.launchWish();
+          soundscape.playWishBloom();
+        } else if (phase === 3) {
+          setMorph(0);
+        }
+      }
+    }
+
     // Smooth exponential damping for morph & palette crossfade
     const morphAlpha = 1 - Math.exp(-CONFIG.easing.morphDamping * dt);
     const paletteAlpha = 1 - Math.exp(-CONFIG.easing.paletteDamping * dt);
@@ -639,6 +694,8 @@ if (renderer) {
     getDiyShareUrl: () => diyStudio.buildShareUrl(),
     getDiyState: () => diyStudio.getState(),
     captureSnapshot: (download = false) => capturePostcardSnapshot(download),
+    setCinemaTour,
+    setZenMode,
     getState: () => ({
       targetMorph,
       currentMorph,

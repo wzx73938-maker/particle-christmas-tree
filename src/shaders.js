@@ -132,6 +132,7 @@ export const CANOPY_VERT = /* glsl */ `
   uniform float uSizeScale;
   uniform vec3 uCustomTint;
   uniform float uTintMix;
+  uniform float uSpiralTwist;
 
   varying vec3 vColor;
   varying float vRadiance;
@@ -155,8 +156,11 @@ export const CANOPY_VERT = /* glsl */ `
     pos.xz = rot2D(arcAngle) * pos.xz;
     pos.y += arc * (0.35 + 0.55 * aMorphSeed);
 
-    // Subtle living breeze sway in tree state
+    // Subtle living breeze sway & optional DIY sculptural spiral twist in tree state
     float heightNorm = clamp((position.y + 3.8) / 8.5, 0.0, 1.0);
+    if (uMode < 1.5 && abs(uSpiralTwist) > 0.001) {
+      pos.xz = rot2D(heightNorm * uSpiralTwist * (1.0 - m)) * pos.xz;
+    }
     float swayAmp = (1.0 - m) * (0.015 + 0.032 * heightNorm);
     pos.x += sin(uTime * 0.85 + aPhase + position.y * 0.6) * swayAmp;
     pos.z += cos(uTime * 0.72 + aPhase * 1.3 + position.y * 0.5) * swayAmp;
@@ -338,6 +342,7 @@ export const JEWEL_STAR_VERT = /* glsl */ `
   uniform float uSizeScale;
   uniform vec3 uCustomTint;
   uniform float uTintMix;
+  uniform float uSpiralTwist;
 
   varying vec3 vColor;
   varying float vRadiance;
@@ -366,6 +371,9 @@ export const JEWEL_STAR_VERT = /* glsl */ `
 
     // Gentle breathing for top star halo & ornaments + harmonic wave & audio pulse
     float heightNorm = clamp((position.y + 3.8) / 8.8, 0.0, 1.0);
+    if (abs(uSpiralTwist) > 0.001) {
+      pos.xz = rot2D(heightNorm * uSpiralTwist * (1.0 - m)) * pos.xz;
+    }
     float waveBand = exp(-pow((heightNorm - uWaveHeight) * 6.5, 2.0)) * (1.0 - m);
     float breath = 1.0 + 0.08 * sin(uTime * 1.6 + aPhase) * step(0.4, aFlare);
     float twinkle = 0.84 + 0.16 * sin(uTime * aFreq + aPhase);
@@ -576,6 +584,7 @@ export const TEXT_PARTICLE_VERT = /* glsl */ `
   uniform float uSizeScale;
   uniform vec3 uCustomTint;
   uniform float uTintMix;
+  uniform float uSpiralTwist;
 
   varying vec3 vColor;
   varying float vRadiance;

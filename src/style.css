@@ -393,6 +393,46 @@ button.glass-pill:active {
   color: var(--text-muted);
 }
 
+.diy-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Zen (Pure Cinema) Mode */
+.zen-exit-btn {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  z-index: 26;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 6px 14px;
+}
+
+body.is-zen .top-right-group,
+body.is-zen #status-pill,
+body.is-zen #camera-dock,
+body.is-zen #diy-drawer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(8px);
+}
+
+body.is-zen .zen-exit-btn {
+  opacity: 0.34;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+body.is-zen .zen-exit-btn:hover {
+  opacity: 0.92;
+  color: var(--text-main);
+}
+
 .bottom-left {
   position: fixed;
   bottom: 20px;
